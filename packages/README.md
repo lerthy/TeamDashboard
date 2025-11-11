@@ -39,9 +39,9 @@ The system consists of four main services:
    ```
 
 5. Access the application:
-   - Frontend: http://localhost:8080
-   - Backend API: http://localhost:5000
-   - API Health: http://localhost:5000/health
+   - Frontend: http://localhost:5001
+   - Backend API: http://localhost:5002
+   - API Health: http://localhost:5002/health
 
 ## Frontend Setup
 
@@ -69,7 +69,7 @@ The system consists of four main services:
 
 4. Update `.env` with your API URL:
    ```
-   VITE_API_URL=http://localhost:3000
+   VITE_API_URL=http://localhost:5002
    ```
 
 5. Start the development server:
@@ -97,19 +97,19 @@ From the project root:
 docker-compose up --build
 ```
 
-The frontend will be available at `http://localhost:8080`
+The frontend will be available at `http://localhost:5001`
 
 #### Building the Docker Image
 
 ```bash
 cd web
 docker build -t team-dashboard-web .
-docker run -p 8080:80 team-dashboard-web
+docker run -p 5001:80 team-dashboard-web
 ```
 
 ### Environment Variables
 
-- `VITE_API_URL`: Base URL for the backend API (default: `http://localhost:3000`)
+- `VITE_API_URL`: Base URL for the backend API (default: `http://localhost:5002`)
 
 ## Project Structure
 

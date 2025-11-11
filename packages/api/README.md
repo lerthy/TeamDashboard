@@ -38,7 +38,7 @@ Update the following variables:
 - `DATABASE_URL`: PostgreSQL connection string
 - `REDIS_URL`: Redis connection string
 - `JWT_SECRET`: Secret key for JWT tokens (use a strong random string in production)
-- `PORT`: Server port (default: 5000)
+- `PORT`: Server port (default: 5002)
 
 ### 3. Set Up Database
 
@@ -68,7 +68,7 @@ Production mode:
 npm start
 ```
 
-The API will be available at `http://localhost:5000`
+The API will be available at `http://localhost:5002`
 
 ## API Endpoints
 
@@ -125,27 +125,27 @@ From the project root:
 docker-compose up --build
 ```
 
-The API will be available at `http://localhost:5000`
+The API will be available at `http://localhost:5002`
 
 ### Building the Docker Image
 
 ```bash
 cd api
 docker build -t team-dashboard-api .
-docker run -p 5000:5000 team-dashboard-api
+docker run -p 5002:5002 team-dashboard-api
 ```
 
 ## Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `PORT` | Server port | `5000` |
+| `PORT` | Server port | `5002` |
 | `NODE_ENV` | Environment | `development` |
 | `DATABASE_URL` | PostgreSQL connection string | - |
 | `REDIS_URL` | Redis connection string | `redis://cache:6379` |
 | `JWT_SECRET` | JWT signing secret | - |
 | `JWT_EXPIRES_IN` | JWT expiration time | `7d` |
-| `CORS_ORIGIN` | CORS allowed origin | `http://localhost:8080` |
+| `CORS_ORIGIN` | CORS allowed origin | `http://localhost:5001` |
 
 ## Project Structure
 
