@@ -26,3 +26,14 @@ dist/
 build/
 *.tsbuildinfo
 
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+*.tfplan
+tfplan
+backend-config.hcl
+!backend-config.hcl.example
