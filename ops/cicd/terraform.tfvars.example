@@ -1,0 +1,55 @@
+# ============================================================================
+# CodePipeline Terraform Configuration
+# ============================================================================
+# Copy this file to terraform.tfvars and update with your actual values
+# ============================================================================
+
+# CodeStar Connection (already configured)
+codestar_connection_arn = "arn:aws:codeconnections:us-east-1:502339147589:connection/b5bc2710-167e-4c1e-a5dd-40b7b9aa812d"
+
+# GitHub Repository
+github_repo_url = "https://github.com/lerdisalihi-polymaths/TeamProjectDashboard.git"
+github_branch   = "main"
+
+# AWS Configuration
+aws_region = "us-east-1"
+
+# ECR Repository Names
+ecr_repository_api = "team-project-dashboard-api"
+ecr_repository_web  = "team-project-dashboard-web"
+
+# ECS Cluster Names
+ecs_cluster_staging    = "team-project-dashboard-staging"
+ecs_cluster_production = "team-project-dashboard-production"
+
+# ECS Service Names
+ecs_service_staging    = "api-staging"
+ecs_service_production = "api-production"
+
+# S3 Bucket Names for Frontend
+s3_bucket_frontend_staging    = "team-project-dashboard-frontend-staging"
+s3_bucket_frontend_production = "team-project-dashboard-frontend-production"
+
+# CloudFront Distribution IDs (optional - leave empty if not configured yet)
+cloudfront_distribution_id_staging    = ""
+cloudfront_distribution_id_production = ""
+
+# ALB Endpoint URLs for Health Checks (optional - leave empty if not configured yet)
+# Format: https://your-alb-endpoint.us-east-1.elb.amazonaws.com
+alb_endpoint_staging    = ""
+alb_endpoint_production = ""
+
+# Terraform State Configuration
+terraform_state_bucket      = "terraform-state-formyproject1191919919"
+terraform_state_lock_table  = "terraform-state-lock"
+
+# SNS Notification Emails (optional - add email addresses to receive notifications)
+# Example: sns_notification_emails = ["admin@example.com", "devops@example.com"]
+sns_notification_emails = []
+
+# Project Name (used for resource naming)
+project_name = "team-project-dashboard"
+
+# Terraform Working Directory (relative to repository root)
+terraform_working_directory = "ops/iac"
+
