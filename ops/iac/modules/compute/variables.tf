@@ -86,3 +86,15 @@ variable "tags" {
   default     = {}
 }
 
+variable "web_target_group_arn" {
+  description = "ARN of the web target group from ALB module"
+  type        = string
+  default     = null
+}
+
+variable "api_target_group_arn" {
+  description = "ARN of the API target group from ALB module"
+  type        = string
+  default     = null
+}
+

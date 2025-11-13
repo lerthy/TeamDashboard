@@ -42,14 +42,16 @@ output "api_task_definition_arn" {
   value       = aws_ecs_task_definition.api.arn
 }
 
+# Target groups are now in ALB module
+# These outputs are kept for backward compatibility but return null
 output "web_target_group_arn" {
-  description = "ARN of the web target group"
-  value       = aws_lb_target_group.web.arn
+  description = "ARN of the web target group (deprecated - use ALB module output)"
+  value       = var.web_target_group_arn
 }
 
 output "api_target_group_arn" {
-  description = "ARN of the API target group"
-  value       = aws_lb_target_group.api.arn
+  description = "ARN of the API target group (deprecated - use ALB module output)"
+  value       = var.api_target_group_arn
 }
 
 output "ecs_security_group_id" {

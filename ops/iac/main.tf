@@ -33,7 +33,9 @@ module "network" {
   tags                 = var.tags
 }
 
-# Compute Module
+# Compute Module (creates ECS security group needed by ALB)
+# Note: ECS services will be created without load balancers initially,
+# then updated after ALB target groups are available
 module "compute" {
   source = "./modules/compute"
 
@@ -52,7 +54,55 @@ module "compute" {
   api_desired_count  = var.api_desired_count
   log_retention_days = var.log_retention_days
   tags               = var.tags
+
+  # ALB target groups (initially null, will be updated after ALB is created)
+  # Note: After first apply, update these to: module.alb.web_target_group_arn and module.alb.api_target_group_arn
+  web_target_group_arn = null
+  api_target_group_arn = null
 }
+
+# ALB Module (Application Load Balancer)
+module "alb" {
+  source = "./modules/alb"
+
+  vpc_id             = module.network.vpc_id
+  public_subnets     = module.network.public_subnet_ids
+  alb_name           = var.alb_name
+  acm_certificate_arn = null  # Will be updated after edge module creates ACM certificate
+  web_target_port    = var.alb_web_target_port
+  api_target_port    = var.alb_api_target_port
+  health_check_path_web = var.alb_health_check_path_web
+  health_check_path_api = var.alb_health_check_path_api
+  ecs_security_group_id = module.compute.ecs_security_group_id  # Still needed for reference, but not used in security group rules
+  project_name       = var.project_name
+  environment        = var.environment
+  tags               = var.tags
+
+  # Optional ALB Configuration
+  alb_internal                      = var.alb_internal
+  alb_enable_deletion_protection   = var.alb_enable_deletion_protection
+  alb_idle_timeout                 = var.alb_idle_timeout
+  alb_enable_http2                 = var.alb_enable_http2
+  alb_enable_cross_zone_load_balancing = var.alb_enable_cross_zone_load_balancing
+  health_check_interval            = var.alb_health_check_interval
+  health_check_timeout             = var.alb_health_check_timeout
+  health_check_healthy_threshold   = var.alb_health_check_healthy_threshold
+  health_check_unhealthy_threshold = var.alb_health_check_unhealthy_threshold
+  deregistration_delay             = var.alb_deregistration_delay
+  enable_access_logs               = var.alb_enable_access_logs
+  access_logs_bucket              = var.alb_access_logs_bucket
+  access_logs_prefix              = var.alb_access_logs_prefix
+
+  depends_on = [
+    module.network,
+    module.compute
+  ]
+}
+
+# Note: Compute module depends on ALB target groups, but ALB depends on compute for security group.
+# This creates a circular dependency that Terraform will resolve by creating resources in the correct order.
+# ECS services will be updated in a subsequent apply once ALB target groups are available.
+
 
 # ECR Module
 module "ecr" {
@@ -103,5 +153,57 @@ module "data" {
   redis_snapshot_retention_limit = var.redis_snapshot_retention_limit
 
   tags = var.tags
+}
+
+# Edge Module (CloudFront, WAF, Route53, ACM)
+module "edge" {
+  source = "./modules/edge"
+
+  domain_name  = var.edge_domain_name
+  alb_domain_name = module.alb.alb_dns_name
+  project_name = var.project_name
+  environment  = var.environment
+  tags         = var.tags
+
+  # ACM Configuration
+  subject_alternative_names = var.edge_acm_subject_alternative_names
+  acm_validation_method     = var.edge_acm_validation_method
+  acm_wait_for_validation   = var.edge_acm_wait_for_validation
+
+  # Route53 Configuration
+  route53_zone_id        = var.edge_route53_zone_id
+  route53_create_hosted_zone = var.edge_route53_create_hosted_zone
+
+  # WAF Configuration
+  waf_name                  = var.edge_waf_name
+  waf_scope                 = var.edge_waf_scope
+  waf_managed_rule_groups    = var.edge_waf_managed_rule_groups
+  waf_enable_bot_control    = var.edge_waf_enable_bot_control
+  waf_enable_common_rules   = var.edge_waf_enable_common_rules
+  waf_enable_known_bad_inputs = var.edge_waf_enable_known_bad_inputs
+  waf_enable_linux_rules    = var.edge_waf_enable_linux_rules
+  waf_enable_unix_rules     = var.edge_waf_enable_unix_rules
+  waf_custom_rules          = var.edge_waf_custom_rules
+
+  # CloudFront Configuration
+  cloudfront_log_bucket_name     = var.edge_cloudfront_log_bucket_name
+  cloudfront_enable_logging      = var.edge_cloudfront_enable_logging
+  cloudfront_default_root_object = var.edge_cloudfront_default_root_object
+  cloudfront_price_class         = var.edge_cloudfront_price_class
+  cloudfront_enabled             = var.edge_cloudfront_enabled
+  cloudfront_comment             = var.edge_cloudfront_comment
+  cloudfront_http_version         = var.edge_cloudfront_http_version
+  cloudfront_is_ipv6_enabled      = var.edge_cloudfront_is_ipv6_enabled
+  cloudfront_viewer_protocol_policy = var.edge_cloudfront_viewer_protocol_policy
+  cloudfront_allowed_methods      = var.edge_cloudfront_allowed_methods
+  cloudfront_cached_methods       = var.edge_cloudfront_cached_methods
+  cloudfront_min_ttl             = var.edge_cloudfront_min_ttl
+  cloudfront_default_ttl           = var.edge_cloudfront_default_ttl
+  cloudfront_max_ttl              = var.edge_cloudfront_max_ttl
+  cloudfront_compress              = var.edge_cloudfront_compress
+
+  depends_on = [
+    module.alb
+  ]
 }
 

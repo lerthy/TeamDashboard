@@ -274,3 +274,337 @@ variable "redis_snapshot_retention_limit" {
   default     = 0
 }
 
+# ============================================================================
+# Edge Layer Variables (CloudFront, WAF, Route53, ACM)
+# ============================================================================
+
+variable "edge_domain_name" {
+  description = "Primary domain name for the edge layer. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "edge_alb_domain_name" {
+  description = "ALB domain name from compute layer (DEPRECATED - now automatically set from ALB module output). Kept for backward compatibility."
+  type        = string
+  default     = null
+}
+
+# ACM Variables
+variable "edge_acm_subject_alternative_names" {
+  description = "List of subject alternative names for ACM certificate"
+  type        = list(string)
+  default     = []
+}
+
+variable "edge_acm_validation_method" {
+  description = "ACM certificate validation method (DNS or EMAIL)"
+  type        = string
+  default     = "DNS"
+  validation {
+    condition     = contains(["DNS", "EMAIL"], var.edge_acm_validation_method)
+    error_message = "edge_acm_validation_method must be either 'DNS' or 'EMAIL'."
+  }
+}
+
+variable "edge_acm_wait_for_validation" {
+  description = "Whether to wait for ACM certificate validation to complete"
+  type        = bool
+  default     = false
+}
+
+# Route53 Variables
+variable "edge_route53_zone_id" {
+  description = "Route53 hosted zone ID. Required if edge_route53_create_hosted_zone is false. Must be set in terraform.tfvars"
+  type        = string
+  default     = null
+}
+
+variable "edge_route53_create_hosted_zone" {
+  description = "Whether to create a new Route53 hosted zone"
+  type        = bool
+  default     = false
+}
+
+# WAF Variables
+variable "edge_waf_name" {
+  description = "Name for the WAF WebACL. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "edge_waf_scope" {
+  description = "Scope of the WAF WebACL (CLOUDFRONT or REGIONAL)"
+  type        = string
+  default     = "CLOUDFRONT"
+  validation {
+    condition     = contains(["CLOUDFRONT", "REGIONAL"], var.edge_waf_scope)
+    error_message = "edge_waf_scope must be either 'CLOUDFRONT' or 'REGIONAL'."
+  }
+}
+
+variable "edge_waf_managed_rule_groups" {
+  description = "List of managed rule group configurations for WAF"
+  type = list(object({
+    name            = string
+    vendor_name     = optional(string, "AWS")
+    priority        = optional(number)
+    excluded_rules  = optional(list(string), [])
+  }))
+  default = []
+}
+
+variable "edge_waf_enable_bot_control" {
+  description = "Enable AWS Managed Rules Bot Control rule set"
+  type        = bool
+  default     = false
+}
+
+variable "edge_waf_enable_common_rules" {
+  description = "Enable AWS Managed Rules Common Rule Set (SQL injection, XSS, etc.)"
+  type        = bool
+  default     = true
+}
+
+variable "edge_waf_enable_known_bad_inputs" {
+  description = "Enable AWS Managed Rules Known Bad Inputs Rule Set"
+  type        = bool
+  default     = true
+}
+
+variable "edge_waf_enable_linux_rules" {
+  description = "Enable AWS Managed Rules Linux Rule Set"
+  type        = bool
+  default     = true
+}
+
+variable "edge_waf_enable_unix_rules" {
+  description = "Enable AWS Managed Rules Unix Rule Set"
+  type        = bool
+  default     = true
+}
+
+variable "edge_waf_custom_rules" {
+  description = "List of custom rule configurations for WAF"
+  type = list(object({
+    name            = string
+    priority        = number
+    statement       = any
+    action          = string
+    visibility_config = object({
+      cloudwatch_metrics_enabled = bool
+      metric_name                = string
+      sampled_requests_enabled   = bool
+    })
+  }))
+  default = []
+}
+
+# CloudFront Variables
+variable "edge_cloudfront_log_bucket_name" {
+  description = "S3 bucket name for CloudFront access logs. Must reference an existing bucket. Only used if edge_cloudfront_enable_logging is true."
+  type        = string
+  default     = null
+}
+
+variable "edge_cloudfront_enable_logging" {
+  description = "Whether to enable CloudFront access logging. If true, edge_cloudfront_log_bucket_name must be set to an existing bucket."
+  type        = bool
+  default     = false
+}
+
+variable "edge_cloudfront_default_root_object" {
+  description = "Default root object for CloudFront distribution"
+  type        = string
+  default     = "index.html"
+}
+
+variable "edge_cloudfront_price_class" {
+  description = "Price class for CloudFront distribution (PriceClass_All, PriceClass_200, PriceClass_100)"
+  type        = string
+  default     = "PriceClass_100"
+  validation {
+    condition     = contains(["PriceClass_All", "PriceClass_200", "PriceClass_100"], var.edge_cloudfront_price_class)
+    error_message = "edge_cloudfront_price_class must be one of: PriceClass_All, PriceClass_200, PriceClass_100."
+  }
+}
+
+variable "edge_cloudfront_enabled" {
+  description = "Whether the CloudFront distribution is enabled"
+  type        = bool
+  default     = true
+}
+
+variable "edge_cloudfront_comment" {
+  description = "Comment for CloudFront distribution"
+  type        = string
+  default     = null
+}
+
+variable "edge_cloudfront_http_version" {
+  description = "Maximum HTTP version for CloudFront (http1.1, http2, http2and3, http3)"
+  type        = string
+  default     = "http2"
+  validation {
+    condition     = contains(["http1.1", "http2", "http2and3", "http3"], var.edge_cloudfront_http_version)
+    error_message = "edge_cloudfront_http_version must be one of: http1.1, http2, http2and3, http3."
+  }
+}
+
+variable "edge_cloudfront_is_ipv6_enabled" {
+  description = "Whether IPv6 is enabled for CloudFront"
+  type        = bool
+  default     = true
+}
+
+variable "edge_cloudfront_viewer_protocol_policy" {
+  description = "Viewer protocol policy for CloudFront (allow-all, https-only, redirect-to-https)"
+  type        = string
+  default     = "redirect-to-https"
+  validation {
+    condition     = contains(["allow-all", "https-only", "redirect-to-https"], var.edge_cloudfront_viewer_protocol_policy)
+    error_message = "edge_cloudfront_viewer_protocol_policy must be one of: allow-all, https-only, redirect-to-https."
+  }
+}
+
+variable "edge_cloudfront_allowed_methods" {
+  description = "Allowed HTTP methods for CloudFront"
+  type        = list(string)
+  default     = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+}
+
+variable "edge_cloudfront_cached_methods" {
+  description = "Cached HTTP methods for CloudFront"
+  type        = list(string)
+  default     = ["GET", "HEAD"]
+}
+
+variable "edge_cloudfront_min_ttl" {
+  description = "Minimum TTL for CloudFront cache (in seconds)"
+  type        = number
+  default     = 0
+}
+
+variable "edge_cloudfront_default_ttl" {
+  description = "Default TTL for CloudFront cache (in seconds)"
+  type        = number
+  default     = 3600
+}
+
+variable "edge_cloudfront_max_ttl" {
+  description = "Maximum TTL for CloudFront cache (in seconds)"
+  type        = number
+  default     = 86400
+}
+
+variable "edge_cloudfront_compress" {
+  description = "Whether to compress content in CloudFront"
+  type        = bool
+  default     = true
+}
+
+# ============================================================================
+# ALB Variables
+# ============================================================================
+
+variable "alb_name" {
+  description = "Name for the Application Load Balancer. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "alb_web_target_port" {
+  description = "Port for web target group. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "alb_api_target_port" {
+  description = "Port for API target group. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "alb_health_check_path_web" {
+  description = "Health check path for web service. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "alb_health_check_path_api" {
+  description = "Health check path for API service. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "alb_internal" {
+  description = "Whether the ALB is internal (false = internet-facing)"
+  type        = bool
+  default     = false
+}
+
+variable "alb_enable_deletion_protection" {
+  description = "Enable deletion protection for ALB"
+  type        = bool
+  default     = false
+}
+
+variable "alb_idle_timeout" {
+  description = "Idle timeout in seconds for ALB"
+  type        = number
+  default     = 60
+}
+
+variable "alb_enable_http2" {
+  description = "Enable HTTP/2 for ALB"
+  type        = bool
+  default     = true
+}
+
+variable "alb_enable_cross_zone_load_balancing" {
+  description = "Enable cross-zone load balancing for ALB"
+  type        = bool
+  default     = true
+}
+
+variable "alb_health_check_interval" {
+  description = "Health check interval in seconds"
+  type        = number
+  default     = 30
+}
+
+variable "alb_health_check_timeout" {
+  description = "Health check timeout in seconds"
+  type        = number
+  default     = 5
+}
+
+variable "alb_health_check_healthy_threshold" {
+  description = "Number of consecutive successful health checks required"
+  type        = number
+  default     = 2
+}
+
+variable "alb_health_check_unhealthy_threshold" {
+  description = "Number of consecutive failed health checks required"
+  type        = number
+  default     = 3
+}
+
+variable "alb_deregistration_delay" {
+  description = "Deregistration delay in seconds"
+  type        = number
+  default     = 30
+}
+
+variable "alb_enable_access_logs" {
+  description = "Enable ALB access logs"
+  type        = bool
+  default     = false
+}
+
+variable "alb_access_logs_bucket" {
+  description = "S3 bucket name for ALB access logs"
+  type        = string
+  default     = null
+}
+
+variable "alb_access_logs_prefix" {
+  description = "S3 bucket prefix for ALB access logs"
+  type        = string
+  default     = null
+}
+
