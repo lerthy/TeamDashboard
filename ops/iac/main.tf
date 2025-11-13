@@ -69,3 +69,39 @@ module "ecr" {
   tags                         = var.tags
 }
 
+# Data Module (RDS and ElastiCache)
+module "data" {
+  source = "./modules/data"
+
+  vpc_id                = module.network.vpc_id
+  private_subnets       = module.network.private_subnet_ids
+  ecs_security_group_id = module.compute.ecs_security_group_id
+  project_name          = var.project_name
+  environment           = var.environment
+
+  # RDS Configuration
+  db_engine                = var.db_engine
+  db_instance_class        = var.db_instance_class
+  db_name                  = var.db_name
+  db_username_secret_name  = var.db_username_secret_name
+  db_password_secret_name   = var.db_password_secret_name
+  db_allocated_storage     = var.db_allocated_storage
+  db_multi_az              = var.db_multi_az
+  db_skip_final_snapshot   = var.db_skip_final_snapshot
+  db_deletion_protection   = var.db_deletion_protection
+  db_backup_retention_period = var.db_backup_retention_period
+  db_backup_window         = var.db_backup_window
+  db_maintenance_window    = var.db_maintenance_window
+
+  # ElastiCache Configuration
+  redis_node_type              = var.redis_node_type
+  redis_num_cache_nodes        = var.redis_num_cache_nodes
+  redis_engine_version          = var.redis_engine_version
+  redis_encryption_at_rest      = var.redis_encryption_at_rest
+  redis_encryption_in_transit   = var.redis_encryption_in_transit
+  redis_automatic_failover_enabled = var.redis_automatic_failover_enabled
+  redis_snapshot_retention_limit = var.redis_snapshot_retention_limit
+
+  tags = var.tags
+}
+
