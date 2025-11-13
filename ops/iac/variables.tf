@@ -162,3 +162,115 @@ variable "codebuild_role_arn" {
   default     = null
 }
 
+# Data Layer Variables (RDS and ElastiCache)
+variable "db_engine" {
+  description = "Database engine (postgres or mysql). Must be set in terraform.tfvars"
+  type        = string
+  validation {
+    condition     = contains(["postgres", "mysql"], var.db_engine)
+    error_message = "db_engine must be either 'postgres' or 'mysql'."
+  }
+}
+
+variable "db_instance_class" {
+  description = "RDS instance class (e.g., db.t3.micro, db.t3.small). Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "db_name" {
+  description = "Initial database name. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "db_username_secret_name" {
+  description = "AWS Secrets Manager secret name for database username. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "db_password_secret_name" {
+  description = "AWS Secrets Manager secret name for database password. Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "db_allocated_storage" {
+  description = "RDS allocated storage in GB. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "db_multi_az" {
+  description = "Enable multi-AZ deployment for RDS"
+  type        = bool
+  default     = false
+}
+
+variable "db_skip_final_snapshot" {
+  description = "Skip final snapshot on RDS deletion"
+  type        = bool
+  default     = false
+}
+
+variable "db_deletion_protection" {
+  description = "Enable deletion protection for RDS"
+  type        = bool
+  default     = true
+}
+
+variable "db_backup_retention_period" {
+  description = "Number of days to retain automated backups"
+  type        = number
+  default     = 7
+}
+
+variable "db_backup_window" {
+  description = "Preferred backup window (UTC)"
+  type        = string
+  default     = "03:00-04:00"
+}
+
+variable "db_maintenance_window" {
+  description = "Preferred maintenance window (UTC)"
+  type        = string
+  default     = "mon:04:00-mon:05:00"
+}
+
+variable "redis_node_type" {
+  description = "ElastiCache node type (e.g., cache.t3.micro, cache.t3.small). Must be set in terraform.tfvars"
+  type        = string
+}
+
+variable "redis_num_cache_nodes" {
+  description = "Number of cache nodes in the ElastiCache cluster"
+  type        = number
+  default     = 1
+}
+
+variable "redis_engine_version" {
+  description = "Redis engine version (use 'latest' for latest available)"
+  type        = string
+  default     = "7.0"
+}
+
+variable "redis_encryption_at_rest" {
+  description = "Enable encryption at rest for ElastiCache"
+  type        = bool
+  default     = true
+}
+
+variable "redis_encryption_in_transit" {
+  description = "Enable encryption in transit for ElastiCache"
+  type        = bool
+  default     = true
+}
+
+variable "redis_automatic_failover_enabled" {
+  description = "Enable automatic failover for ElastiCache (requires num_cache_nodes >= 2)"
+  type        = bool
+  default     = false
+}
+
+variable "redis_snapshot_retention_limit" {
+  description = "Number of days to retain automatic snapshots"
+  type        = number
+  default     = 0
+}
+
