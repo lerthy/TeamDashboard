@@ -12,12 +12,6 @@
 terraform {
   backend "s3" {
     # Partial configuration - values provided via backend-config
-    # Example: terraform init -backend-config=backend-config.hcl
-    # Or: terraform init \
-    #     -backend-config="bucket=your-bucket-name" \
-    #     -backend-config="key=iac/terraform.tfstate" \
-    #     -backend-config="region=us-east-1" \
-    #     -backend-config="dynamodb_table=terraform-state-lock"
 
     encrypt = true
   }

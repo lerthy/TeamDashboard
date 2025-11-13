@@ -5,7 +5,7 @@
 # Then initialize Terraform with: terraform init -backend-config=backend-config.hcl
 # ============================================================================
 
-bucket         = "terraform-state-formyproject1191919919"
+bucket         = "terraform-state"
 key            = "iac/terraform.tfstate"
 region         = "us-east-1"
 dynamodb_table = "terraform-state-lock"

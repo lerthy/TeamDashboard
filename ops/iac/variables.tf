@@ -86,3 +86,79 @@ variable "terraform_state_lock_table" {
   type        = string
 }
 
+# Compute Variables
+variable "ecr_image_web" {
+  description = "ECR image URI for web service"
+  type        = string
+}
+
+variable "ecr_image_api" {
+  description = "ECR image URI for API service"
+  type        = string
+}
+
+variable "web_cpu" {
+  description = "CPU units for web service (256 = 0.25 vCPU). Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "web_memory" {
+  description = "Memory in MB for web service. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "api_cpu" {
+  description = "CPU units for API service (512 = 0.5 vCPU). Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "api_memory" {
+  description = "Memory in MB for API service. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "web_desired_count" {
+  description = "Desired number of web service tasks. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "api_desired_count" {
+  description = "Desired number of API service tasks. Must be set in terraform.tfvars"
+  type        = number
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log retention in days. Must be set in terraform.tfvars"
+  type        = number
+}
+
+# ECR Variables
+variable "ecr_image_retention_count" {
+  description = "Number of latest images to retain in each ECR repository"
+  type        = number
+}
+
+variable "ecr_kms_key_arn" {
+  description = "KMS key ARN for ECR repository encryption. If not provided, AES256 encryption will be used"
+  type        = string
+  default     = null
+}
+
+variable "ecr_enable_image_scanning" {
+  description = "Enable image scanning on push for vulnerability checks"
+  type        = bool
+  default     = true
+}
+
+variable "ecr_untagged_image_expiration_days" {
+  description = "Number of days before untagged images expire in ECR repositories"
+  type        = number
+  default     = 7
+}
+
+variable "codebuild_role_arn" {
+  description = "ARN of the CodeBuild role for ECR repository policies. Optional - can be left null if CodeBuild is in a separate stack"
+  type        = string
+  default     = null
+}
+
