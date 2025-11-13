@@ -352,15 +352,16 @@ resource "aws_ecs_service" "web" {
     assign_public_ip = false
   }
 
-  load_balancer {
-    target_group_arn = aws_lb_target_group.web.arn
-    container_name   = "web"
-    container_port   = 80
-  }
+  # TODO: Uncomment when ALB is created
+  # load_balancer {
+  #   target_group_arn = aws_lb_target_group.web.arn
+  #   container_name   = "web"
+  #   container_port   = 80
+  # }
 
-  depends_on = [
-    aws_lb_target_group.web
-  ]
+  # depends_on = [
+  #   aws_lb_target_group.web
+  # ]
 
   tags = merge(
     var.tags,
@@ -384,15 +385,16 @@ resource "aws_ecs_service" "api" {
     assign_public_ip = false
   }
 
-  load_balancer {
-    target_group_arn = aws_lb_target_group.api.arn
-    container_name   = "api"
-    container_port   = 5002
-  }
+  # TODO: Uncomment when ALB is created
+  # load_balancer {
+  #   target_group_arn = aws_lb_target_group.api.arn
+  #   container_name   = "api"
+  #   container_port   = 5002
+  # }
 
-  depends_on = [
-    aws_lb_target_group.api
-  ]
+  # depends_on = [
+  #   aws_lb_target_group.api
+  # ]
 
   tags = merge(
     var.tags,
