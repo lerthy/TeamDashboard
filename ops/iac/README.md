@@ -29,7 +29,7 @@ iac/
 ├── README.md                     # This file
 └── modules/
     └── network/
-        ├── main.tf               # Network resources (VPC, subnets, gateways)
+        ├── main.tf               # Network resources (VPC, subnets gateways)
         ├── variables.tf          # Network module variables
         └── outputs.tf            # Network module outputs
 ```
