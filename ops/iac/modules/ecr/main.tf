@@ -69,18 +69,6 @@ resource "aws_ecr_lifecycle_policy" "web" {
     rules = [
       {
         rulePriority = 1
-        description  = "Keep last ${var.image_retention_count} images"
-        selection = {
-          tagStatus     = "any"
-          countType     = "imageCountMoreThan"
-          countNumber   = var.image_retention_count
-        }
-        action = {
-          type = "expire"
-        }
-      },
-      {
-        rulePriority = 2
         description  = "Expire untagged images older than ${var.untagged_image_expiration_days} days"
         selection = {
           tagStatus   = "untagged"
@@ -104,18 +92,6 @@ resource "aws_ecr_lifecycle_policy" "api" {
     rules = [
       {
         rulePriority = 1
-        description  = "Keep last ${var.image_retention_count} images"
-        selection = {
-          tagStatus     = "any"
-          countType     = "imageCountMoreThan"
-          countNumber   = var.image_retention_count
-        }
-        action = {
-          type = "expire"
-        }
-      },
-      {
-        rulePriority = 2
         description  = "Expire untagged images older than ${var.untagged_image_expiration_days} days"
         selection = {
           tagStatus   = "untagged"
