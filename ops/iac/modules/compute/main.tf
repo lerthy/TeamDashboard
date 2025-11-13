@@ -169,65 +169,8 @@ data "aws_vpc" "main" {
   id = var.vpc_id
 }
 
-# Target Group for Web Service
-resource "aws_lb_target_group" "web" {
-  name        = "${var.project_name}-web-tg"
-  port        = 80
-  protocol    = "HTTP"
-  vpc_id      = var.vpc_id
-  target_type = "ip"
-
-  health_check {
-    enabled             = true
-    healthy_threshold   = 2
-    unhealthy_threshold = 3
-    timeout             = 5
-    interval            = 30
-    path                = "/health"
-    matcher             = "200"
-    protocol            = "HTTP"
-    port                = "traffic-port"
-  }
-
-  deregistration_delay = 30
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-web-tg"
-    }
-  )
-}
-
-# Target Group for API Service
-resource "aws_lb_target_group" "api" {
-  name        = "${var.project_name}-api-tg"
-  port        = 5002
-  protocol    = "HTTP"
-  vpc_id      = var.vpc_id
-  target_type = "ip"
-
-  health_check {
-    enabled             = true
-    healthy_threshold   = 2
-    unhealthy_threshold = 3
-    timeout             = 5
-    interval            = 30
-    path                = "/health"
-    matcher             = "200"
-    protocol            = "HTTP"
-    port                = "traffic-port"
-  }
-
-  deregistration_delay = 30
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-api-tg"
-    }
-  )
-}
+# Target groups are now created in the ALB module
+# These are referenced via variables: web_target_group_arn and api_target_group_arn
 
 # Task Definition for Web Service
 resource "aws_ecs_task_definition" "web" {
@@ -352,16 +295,14 @@ resource "aws_ecs_service" "web" {
     assign_public_ip = false
   }
 
-  # TODO: Uncomment when ALB is created
-  # load_balancer {
-  #   target_group_arn = aws_lb_target_group.web.arn
-  #   container_name   = "web"
-  #   container_port   = 80
-  # }
-
-  # depends_on = [
-  #   aws_lb_target_group.web
-  # ]
+  dynamic "load_balancer" {
+    for_each = var.web_target_group_arn != null ? [1] : []
+    content {
+      target_group_arn = var.web_target_group_arn
+      container_name   = "web"
+      container_port   = 80
+    }
+  }
 
   tags = merge(
     var.tags,
@@ -385,16 +326,14 @@ resource "aws_ecs_service" "api" {
     assign_public_ip = false
   }
 
-  # TODO: Uncomment when ALB is created
-  # load_balancer {
-  #   target_group_arn = aws_lb_target_group.api.arn
-  #   container_name   = "api"
-  #   container_port   = 5002
-  # }
-
-  # depends_on = [
-  #   aws_lb_target_group.api
-  # ]
+  dynamic "load_balancer" {
+    for_each = var.api_target_group_arn != null ? [1] : []
+    content {
+      target_group_arn = var.api_target_group_arn
+      container_name   = "api"
+      container_port   = 5002
+    }
+  }
 
   tags = merge(
     var.tags,
