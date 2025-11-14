@@ -173,29 +173,37 @@ resource "aws_iam_role_policy" "codebuild_policy" {
           "${aws_s3_bucket.pipeline_artifacts.arn}/*"
         ]
       },
-      {
-        Effect = "Allow"
-        Action = [
-          "ecr:GetAuthorizationToken"
-        ]
-        Resource = "*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "ecr:BatchCheckLayerAvailability",
-          "ecr:GetDownloadUrlForLayer",
-          "ecr:BatchGetImage",
-          "ecr:PutImage",
-          "ecr:InitiateLayerUpload",
-          "ecr:UploadLayerPart",
-          "ecr:CompleteLayerUpload"
-        ]
-        Resource = [
-          "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_api}",
-          "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_web}"
-        ]
-      },
+          {
+            Effect = "Allow"
+            Action = [
+              "ecr:GetAuthorizationToken"
+            ]
+            Resource = "*"
+          },
+          {
+            Effect = "Allow"
+            Action = [
+              "ecr:CreateRepository",
+              "ecr:DescribeRepositories"
+            ]
+            Resource = "*"
+          },
+          {
+            Effect = "Allow"
+            Action = [
+              "ecr:BatchCheckLayerAvailability",
+              "ecr:GetDownloadUrlForLayer",
+              "ecr:BatchGetImage",
+              "ecr:PutImage",
+              "ecr:InitiateLayerUpload",
+              "ecr:UploadLayerPart",
+              "ecr:CompleteLayerUpload"
+            ]
+            Resource = [
+              "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_api}",
+              "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_web}"
+            ]
+          },
       {
         Effect = "Allow"
         Action = [

@@ -27,12 +27,12 @@ phases:
       - tflint . || true
       - echo "Running Terraform validate..."
       - terraform validate
-      - echo "Running Terraform plan..."
-      - terraform plan -out=tfplan
+      - echo "Skipping Terraform plan in build stage (planning happens in dedicated plan stages with proper variables)"
+      - echo "Build stage focuses on syntax validation and security scanning"
   post_build:
     commands:
       - echo "Build completed successfully"
-      - terraform show -json tfplan > tfplan.json || true
+      - echo "Terraform code validated and scanned for security issues"
 artifacts:
   files:
     - '**/*'

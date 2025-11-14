@@ -7,6 +7,11 @@ phases:
         export REPOSITORY_URI=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${ECR_REPOSITORY}
         export COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
         export IMAGE_TAG=${COMMIT_HASH:-latest}
+        # Create ECR repository if it doesn't exist
+        if ! aws ecr describe-repositories --repository-names ${ECR_REPOSITORY} --region ${AWS_DEFAULT_REGION} 2>/dev/null; then
+          echo "Creating ECR repository ${ECR_REPOSITORY}..."
+          aws ecr create-repository --repository-name ${ECR_REPOSITORY} --region ${AWS_DEFAULT_REGION} --image-scanning-configuration scanOnPush=true --image-tag-mutability MUTABLE || true
+        fi
         aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
         echo "Repository URI: ${REPOSITORY_URI}"
         echo "Image tag: ${IMAGE_TAG}"
@@ -28,11 +33,14 @@ phases:
         export COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
         export IMAGE_TAG=${COMMIT_HASH:-latest}
         echo "Pushing Docker image to ECR..."
-        docker push ${REPOSITORY_URI}:${IMAGE_TAG}
-        docker push ${REPOSITORY_URI}:latest
+        docker push ${REPOSITORY_URI}:${IMAGE_TAG} || exit 1
+        docker push ${REPOSITORY_URI}:latest || exit 1
         echo "Writing image definitions file..."
         printf '{"ImageURI":"%s"}' ${REPOSITORY_URI}:${IMAGE_TAG} > image-definitions.json
+        echo "Image definitions file created:"
+        cat image-definitions.json
 artifacts:
   files:
     - image-definitions.json
+  base-directory: .
 

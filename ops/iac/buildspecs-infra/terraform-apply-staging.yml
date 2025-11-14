@@ -12,7 +12,18 @@ phases:
       - echo "Running Terraform apply for staging..."
       - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=infra/staging/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
-      - terraform apply -auto-approve -var="environment=staging" tfplan-staging || terraform apply -auto-approve -var="environment=staging"
+      - |
+        if [ -f terraform.tfvars ]; then
+          echo "Using terraform.tfvars file..."
+          if [ -f tfplan-staging ]; then
+            terraform apply -auto-approve -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
+          else
+            terraform apply -auto-approve -var-file=terraform.tfvars -var="environment=staging"
+          fi
+        else
+          echo "ERROR: terraform.tfvars not found. Please ensure terraform.tfvars exists in ${TERRAFORM_WORKING_DIR}"
+          exit 1
+        fi
   post_build:
     commands:
       - echo "Terraform apply completed for staging"
