@@ -13,10 +13,10 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "terraform-state-formyproject1191919919"
+    bucket         = "terraform-state-formyproject1191919919" # This will be overridden by -backend-config
     key            = "cicd/pipelines/terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "terraform-state-lock"
+    region         = "us-east-1" # This will be overridden by -backend-config
+    dynamodb_table = "terraform-state-lock" # This will be overridden by -backend-config
     encrypt        = true
   }
 }
@@ -26,7 +26,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "TeamProjectDashboard"
+      Project     = var.project_tag_name
       ManagedBy   = "Terraform"
       Environment = "Shared"
     }

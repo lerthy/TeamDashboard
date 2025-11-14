@@ -28,11 +28,19 @@ resource "aws_codebuild_project" "infra_build" {
       name  = "AWS_DEFAULT_REGION"
       value = var.aws_region
     }
+    environment_variable {
+      name  = "TERRAFORM_STATE_BUCKET"
+      value = var.terraform_backend_bucket
+    }
+    environment_variable {
+      name  = "TERRAFORM_STATE_LOCK_TABLE"
+      value = var.terraform_backend_dynamodb_table
+    }
   }
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/infra-build.yml"
+    buildspec = "ops/iac/buildspecs-infra/infra-build.yml"
   }
 
   tags = {
@@ -74,11 +82,19 @@ resource "aws_codebuild_project" "terraform_plan_staging" {
       name  = "AWS_DEFAULT_REGION"
       value = var.aws_region
     }
+    environment_variable {
+      name  = "TERRAFORM_STATE_BUCKET"
+      value = var.terraform_backend_bucket
+    }
+    environment_variable {
+      name  = "TERRAFORM_STATE_LOCK_TABLE"
+      value = var.terraform_backend_dynamodb_table
+    }
   }
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/terraform-plan-staging.yml"
+    buildspec = "ops/iac/buildspecs-infra/terraform-plan-staging.yml"
   }
 
   tags = {
@@ -120,11 +136,19 @@ resource "aws_codebuild_project" "terraform_apply_staging" {
       name  = "AWS_DEFAULT_REGION"
       value = var.aws_region
     }
+    environment_variable {
+      name  = "TERRAFORM_STATE_BUCKET"
+      value = var.terraform_backend_bucket
+    }
+    environment_variable {
+      name  = "TERRAFORM_STATE_LOCK_TABLE"
+      value = var.terraform_backend_dynamodb_table
+    }
   }
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/terraform-apply-staging.yml"
+    buildspec = "ops/iac/buildspecs-infra/terraform-apply-staging.yml"
   }
 
   tags = {
@@ -166,11 +190,19 @@ resource "aws_codebuild_project" "terraform_plan_production" {
       name  = "AWS_DEFAULT_REGION"
       value = var.aws_region
     }
+    environment_variable {
+      name  = "TERRAFORM_STATE_BUCKET"
+      value = var.terraform_backend_bucket
+    }
+    environment_variable {
+      name  = "TERRAFORM_STATE_LOCK_TABLE"
+      value = var.terraform_backend_dynamodb_table
+    }
   }
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/terraform-plan-production.yml"
+    buildspec = "ops/iac/buildspecs-infra/terraform-plan-production.yml"
   }
 
   tags = {
@@ -212,11 +244,19 @@ resource "aws_codebuild_project" "terraform_apply_production" {
       name  = "AWS_DEFAULT_REGION"
       value = var.aws_region
     }
+    environment_variable {
+      name  = "TERRAFORM_STATE_BUCKET"
+      value = var.terraform_backend_bucket
+    }
+    environment_variable {
+      name  = "TERRAFORM_STATE_LOCK_TABLE"
+      value = var.terraform_backend_dynamodb_table
+    }
   }
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/terraform-apply-production.yml"
+    buildspec = "ops/iac/buildspecs-infra/terraform-apply-production.yml"
   }
 
   tags = {
@@ -250,7 +290,7 @@ resource "aws_codebuild_project" "frontend_build" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/frontend-build.yml"
+    buildspec = "packages/web/buildspecs-web/frontend-build.yml"
   }
 
   tags = {
@@ -288,7 +328,7 @@ resource "aws_codebuild_project" "frontend_deploy_staging" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/frontend-deploy-staging.yml"
+    buildspec = "packages/web/buildspecs-web/frontend-deploy-staging.yml"
   }
 
   tags = {
@@ -326,7 +366,7 @@ resource "aws_codebuild_project" "frontend_deploy_production" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/frontend-deploy-production.yml"
+    buildspec = "packages/web/buildspecs-web/frontend-deploy-production.yml"
   }
 
   tags = {
@@ -368,7 +408,7 @@ resource "aws_codebuild_project" "backend_build" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/backend-build.yml"
+    buildspec = "packages/api/buildspecs-api/backend-build.yml"
   }
 
   tags = {
@@ -410,7 +450,7 @@ resource "aws_codebuild_project" "backend_deploy_staging" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/backend-deploy-staging.yml"
+    buildspec = "packages/api/buildspecs-api/backend-deploy-staging.yml"
   }
 
   tags = {
@@ -452,7 +492,7 @@ resource "aws_codebuild_project" "backend_deploy_production" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/backend-deploy-production.yml"
+    buildspec = "packages/api/buildspecs-api/backend-deploy-production.yml"
   }
 
   tags = {
@@ -481,7 +521,7 @@ resource "aws_codebuild_project" "health_check" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "buildspecs/health-check.yml"
+    buildspec = "packages/api/buildspecs-api/health-check.yml"
   }
 
   tags = {

@@ -1,0 +1,14 @@
+version: 0.2
+phases:
+  build:
+    commands:
+      - echo "Deploying to ECS staging..."
+      - IMAGE_URI=$(cat image-definitions.json | jq -r '.ImageURI')
+      - echo "Updating ECS service with image: ${IMAGE_URI}"
+      - aws ecs update-service --cluster ${ECS_CLUSTER} --service ${ECS_SERVICE} --force-new-deployment --region ${AWS_DEFAULT_REGION}
+      - echo "Waiting for service to stabilize..."
+      - aws ecs wait services-stable --cluster ${ECS_CLUSTER} --services ${ECS_SERVICE} --region ${AWS_DEFAULT_REGION} || true
+  post_build:
+    commands:
+      - echo "Deployment completed"
+

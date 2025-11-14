@@ -4,12 +4,14 @@
 # Copy this file to terraform.tfvars and update with your actual values
 # ============================================================================
 
-# CodeStar Connection (already configured)
-codestar_connection_arn = "arn:aws:codeconnections:us-east-1:502339147589:connection/b5bc2710-167e-4c1e-a5dd-40b7b9aa812d"
+# CodeStar Connection
+codestar_connection_arn = "arn:aws:codeconnections:us-east-1:YOUR_ACCOUNT_ID:connection/YOUR_CONNECTION_ID"
 
 # GitHub Repository
-github_repo_url = "https://github.com/lerdisalihi-polymaths/TeamProjectDashboard.git"
-github_branch   = "main"
+github_repo_url   = "https://github.com/YOUR_OWNER/YOUR_REPO.git"
+github_repo_owner = "YOUR_OWNER"
+github_repo_name  = "YOUR_REPO"
+github_branch     = "main"
 
 # AWS Configuration
 aws_region = "us-east-1"
@@ -40,8 +42,11 @@ alb_endpoint_staging    = ""
 alb_endpoint_production = ""
 
 # Terraform State Configuration
-terraform_state_bucket      = "terraform-state-formyproject1191919919"
-terraform_state_lock_table  = "terraform-state-lock"
+terraform_state_bucket         = "terraform-state-YOUR_BUCKET_NAME"
+terraform_backend_bucket       = "terraform-state-YOUR_BUCKET_NAME"
+terraform_backend_region       = "us-east-1"
+terraform_backend_dynamodb_table = "terraform-state-lock"
+terraform_state_lock_table     = "terraform-state-lock"
 
 # SNS Notification Emails (optional - add email addresses to receive notifications)
 # Example: sns_notification_emails = ["admin@example.com", "devops@example.com"]
@@ -49,6 +54,9 @@ sns_notification_emails = []
 
 # Project Name (used for resource naming)
 project_name = "team-project-dashboard"
+
+# Project Tag Name (used for default tags)
+project_tag_name = "TeamProjectDashboard"
 
 # Terraform Working Directory (relative to repository root)
 terraform_working_directory = "ops/iac"
