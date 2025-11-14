@@ -18,7 +18,7 @@ resource "aws_codebuild_project" "infra_build" {
 
     environment_variable {
       name  = "TERRAFORM_VERSION"
-      value = "1.6.0"
+      value = "1.12.2"
     }
     environment_variable {
       name  = "TERRAFORM_WORKING_DIR"
@@ -68,7 +68,7 @@ resource "aws_codebuild_project" "terraform_plan_staging" {
 
     environment_variable {
       name  = "TERRAFORM_VERSION"
-      value = "1.6.0"
+      value = "1.12.2"
     }
     environment_variable {
       name  = "TERRAFORM_WORKING_DIR"
@@ -122,7 +122,7 @@ resource "aws_codebuild_project" "terraform_apply_staging" {
 
     environment_variable {
       name  = "TERRAFORM_VERSION"
-      value = "1.6.0"
+      value = "1.12.2"
     }
     environment_variable {
       name  = "TERRAFORM_WORKING_DIR"
@@ -176,7 +176,7 @@ resource "aws_codebuild_project" "terraform_plan_production" {
 
     environment_variable {
       name  = "TERRAFORM_VERSION"
-      value = "1.6.0"
+      value = "1.12.2"
     }
     environment_variable {
       name  = "TERRAFORM_WORKING_DIR"
@@ -230,7 +230,7 @@ resource "aws_codebuild_project" "terraform_apply_production" {
 
     environment_variable {
       name  = "TERRAFORM_VERSION"
-      value = "1.6.0"
+      value = "1.12.2"
     }
     environment_variable {
       name  = "TERRAFORM_WORKING_DIR"

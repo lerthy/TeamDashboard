@@ -245,19 +245,25 @@ resource "aws_iam_role_policy" "codebuild_policy" {
         ]
         Resource = "*"
       },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:GetBucketVersioning",
-          "s3:GetBucketLocation"
-        ]
-        Resource = [
-          "arn:aws:s3:::${var.terraform_state_bucket}",
-          "arn:aws:s3:::${var.terraform_state_bucket}/*"
-        ]
-      },
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:ListBucket"
+            ]
+            Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
+          },
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:GetObject",
+              "s3:PutObject",
+              "s3:GetBucketVersioning",
+              "s3:GetBucketLocation"
+            ]
+            Resource = [
+              "arn:aws:s3:::${var.terraform_state_bucket}/*"
+            ]
+          },
       {
         Effect = "Allow"
         Action = [
