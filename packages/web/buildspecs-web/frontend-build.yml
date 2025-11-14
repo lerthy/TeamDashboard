@@ -1,0 +1,26 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - echo "Installing Node.js..."
+      - nvm install ${NODE_VERSION}
+      - nvm use ${NODE_VERSION}
+      - node --version
+      - npm --version
+  build:
+    commands:
+      - echo "Building frontend..."
+      - cd packages/web
+      - npm ci
+      - npm run build
+      - echo "Build completed"
+  post_build:
+    commands:
+      - echo "Preparing artifacts..."
+      - mkdir -p dist
+      - cp -r packages/web/dist/* dist/ || true
+artifacts:
+  files:
+    - '**/*'
+  base-directory: dist
+

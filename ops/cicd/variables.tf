@@ -8,6 +8,16 @@ variable "github_repo_url" {
   type        = string
 }
 
+variable "github_repo_owner" {
+  description = "GitHub repository owner (e.g., 'lerdisalihi-polymaths')"
+  type        = string
+}
+
+variable "github_repo_name" {
+  description = "GitHub repository name (e.g., 'TeamProjectDashboard')"
+  type        = string
+}
+
 variable "github_branch" {
   description = "GitHub branch to trigger pipelines"
   type        = string
@@ -105,6 +115,26 @@ variable "project_name" {
 
 variable "terraform_working_directory" {
   description = "Working directory for Terraform commands in the repository"
+  type        = string
+}
+
+variable "terraform_backend_bucket" {
+  description = "S3 bucket name for Terraform backend state"
+  type        = string
+}
+
+variable "terraform_backend_region" {
+  description = "AWS region for Terraform backend state"
+  type        = string
+}
+
+variable "terraform_backend_dynamodb_table" {
+  description = "DynamoDB table name for Terraform state locking"
+  type        = string
+}
+
+variable "project_tag_name" {
+  description = "Project name for default tags (e.g., 'TeamProjectDashboard')"
   type        = string
 }
 

@@ -1,0 +1,23 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - echo "Installing Terraform..."
+      - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
+      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip
+      - mv terraform /usr/local/bin/
+      - terraform version
+  build:
+    commands:
+      - echo "Running Terraform apply for production..."
+      - cd ${TERRAFORM_WORKING_DIR}
+      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=infra/production/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
+      - terraform apply -auto-approve -var="environment=production" tfplan-production || terraform apply -auto-approve -var="environment=production"
+  post_build:
+    commands:
+      - echo "Terraform apply completed for production"
+artifacts:
+  files:
+    - '**/*'
+  base-directory: ${TERRAFORM_WORKING_DIR}
+

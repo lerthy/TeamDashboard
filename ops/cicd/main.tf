@@ -25,7 +25,7 @@ resource "aws_codepipeline" "infra_pipeline" {
 
       configuration = {
         ConnectionArn    = var.codestar_connection_arn
-        FullRepositoryId = "lerdisalihi-polymaths/TeamProjectDashboard"
+        FullRepositoryId = "${var.github_repo_owner}/${var.github_repo_name}"
         BranchName       = var.github_branch
       }
     }
@@ -216,7 +216,7 @@ resource "aws_codepipeline" "frontend_pipeline" {
 
       configuration = {
         ConnectionArn    = var.codestar_connection_arn
-        FullRepositoryId = "lerdisalihi-polymaths/TeamProjectDashboard"
+        FullRepositoryId = "${var.github_repo_owner}/${var.github_repo_name}"
         BranchName       = var.github_branch
       }
     }
@@ -369,7 +369,7 @@ resource "aws_codepipeline" "backend_pipeline" {
 
       configuration = {
         ConnectionArn    = var.codestar_connection_arn
-        FullRepositoryId = "lerdisalihi-polymaths/TeamProjectDashboard"
+        FullRepositoryId = "${var.github_repo_owner}/${var.github_repo_name}"
         BranchName       = var.github_branch
       }
     }
@@ -463,7 +463,7 @@ resource "aws_codepipeline" "backend_pipeline" {
       category        = "Build"
       owner           = "AWS"
       provider        = "CodeBuild"
-      input_artifacts = ["deploy_staging_output"]
+      input_artifacts = ["build_output"]
       output_artifacts = ["deploy_production_output"]
       version         = "1"
 
