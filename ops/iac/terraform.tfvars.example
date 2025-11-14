@@ -1,0 +1,92 @@
+# ============================================================================
+# Terraform Variables - Example Values
+# ============================================================================
+# Copy this file to terraform.tfvars and update with your actual values.
+# ============================================================================
+
+# AWS Configuration
+aws_region  = "us-east-1"
+project_name = "team-project-dashboard"
+environment  = "staging"
+
+# Network Configuration
+vpc_cidr = "10.0.0.0/16"
+
+# Public Subnets - at least 2 in different AZs
+public_subnets = [
+  "10.0.1.0/24",
+  "10.0.2.0/24"
+]
+
+# Private Subnets - at least 2 in different AZs
+private_subnets = [
+  "10.0.11.0/24",
+  "10.0.12.0/24"
+]
+
+# Availability Zones
+azs = [
+  "us-east-1a",
+  "us-east-1b"
+]
+
+# DNS Configuration
+enable_dns_hostnames = true
+enable_dns_support   = true
+
+# NAT Gateway Configuration
+enable_nat_gateway = true
+
+# Additional Tags
+tags = {
+  Project     = "team-project-dashboard"
+  ManagedBy   = "Terraform"
+  Environment = "staging"
+}
+
+# Terraform Backend Configuration
+terraform_state_bucket     = "your-terraform-state-bucket"
+terraform_state_key        = "iac/terraform.tfstate"
+terraform_state_region     = "us-east-1"
+terraform_state_lock_table = "terraform-state-lock"
+
+# Compute Configuration
+# ECR Image URIs - These will be updated automatically by CI/CD pipeline during build time
+# Format: <account-id>.dkr.ecr.<region>.amazonaws.com/<repository-name>:<tag>
+# Placeholder values - will be replaced by pipeline with actual built image URIs
+ecr_image_web = "123456789012.dkr.ecr.us-east-1.amazonaws.com/team-project-dashboard-web:latest"
+ecr_image_api = "123456789012.dkr.ecr.us-east-1.amazonaws.com/team-project-dashboard-api:latest"
+
+# ECS Task Configuration
+# Web service configuration
+web_cpu           = 256   # 0.25 vCPU
+web_memory        = 512   # 512 MB
+web_desired_count = 2     # Number of tasks
+
+# API service configuration
+api_cpu           = 512   # 0.5 vCPU
+api_memory        = 1024  # 1024 MB (1 GB)
+api_desired_count = 2     # Number of tasks
+
+# CloudWatch Log Retention
+log_retention_days = 7    # Log retention in days
+
+# ============================================================================
+# ECR Configuration
+# ============================================================================
+
+# Image retention and lifecycle management
+ecr_image_retention_count = 10 # Number of latest images to retain
+
+# Image scanning and security
+ecr_enable_image_scanning = true # Enable vulnerability scanning on push
+
+# Untagged image expiration
+ecr_untagged_image_expiration_days = 7 # Days before untagged images expire
+
+# Optional: KMS key ARN for encryption (if not provided, AES256 will be used)
+# ecr_kms_key_arn = "arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789012"
+
+# Optional: CodeBuild role ARN (if CodeBuild is in a separate stack, leave as null)
+# codebuild_role_arn = "arn:aws:iam::123456789012:role/team-project-dashboard-codebuild-role"
+

@@ -1,0 +1,57 @@
+# ============================================================================
+# Route53 Module - Main Resources
+# ============================================================================
+# This module creates Route53 hosted zone (optional) and DNS records
+# pointing to CloudFront distribution.
+# ============================================================================
+
+# Route53 Hosted Zone (optional)
+resource "aws_route53_zone" "main" {
+  count = var.create_hosted_zone ? 1 : 0
+
+  name = var.domain_name
+
+  tags = merge(
+    var.tags,
+    {
+      Name        = "${var.project_name}-${var.environment}-zone"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
+    }
+  )
+}
+
+# Get the hosted zone ID (either created or existing)
+locals {
+  hosted_zone_id = var.create_hosted_zone ? aws_route53_zone.main[0].zone_id : var.zone_id
+}
+
+# Route53 A record (alias to CloudFront) - only created if CloudFront domain is provided
+resource "aws_route53_record" "cloudfront_a" {
+  count   = var.cloudfront_domain_name != "" && var.cloudfront_hosted_zone_id != "" ? 1 : 0
+  zone_id = local.hosted_zone_id
+  name    = var.domain_name
+  type    = "A"
+
+  alias {
+    name                   = var.cloudfront_domain_name
+    zone_id                = var.cloudfront_hosted_zone_id
+    evaluate_target_health = false
+  }
+}
+
+# Route53 AAAA record (alias to CloudFront) - only created if CloudFront domain is provided
+resource "aws_route53_record" "cloudfront_aaaa" {
+  count   = var.cloudfront_domain_name != "" && var.cloudfront_hosted_zone_id != "" ? 1 : 0
+  zone_id = local.hosted_zone_id
+  name    = var.domain_name
+  type    = "AAAA"
+
+  alias {
+    name                   = var.cloudfront_domain_name
+    zone_id                = var.cloudfront_hosted_zone_id
+    evaluate_target_health = false
+  }
+}
+
