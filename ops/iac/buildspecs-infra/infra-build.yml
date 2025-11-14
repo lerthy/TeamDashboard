@@ -7,7 +7,14 @@ phases:
       - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip
       - mv terraform /usr/local/bin/
       - terraform version
-      - pip3 install checkov tflint --quiet
+      - echo "Installing Checkov..."
+      - pip3 install checkov --quiet
+      - echo "Installing TFLint..."
+      - wget -q https://github.com/terraform-linters/tflint/releases/latest/download/tflint_linux_amd64.zip
+      - unzip -q tflint_linux_amd64.zip
+      - mv tflint /usr/local/bin/
+      - rm -f tflint_linux_amd64.zip terraform_${TERRAFORM_VERSION}_linux_amd64.zip
+      - tflint --version
   build:
     commands:
       - echo "Running Terraform init..."
