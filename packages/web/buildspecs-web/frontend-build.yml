@@ -2,9 +2,24 @@ version: 0.2
 phases:
   pre_build:
     commands:
-      - echo "Installing Node.js..."
-      - nvm install ${NODE_VERSION}
-      - nvm use ${NODE_VERSION}
+      - echo "Installing Node.js ${NODE_VERSION}..."
+      - |
+        if command -v node &> /dev/null; then
+          INSTALLED_VERSION=$(node --version | cut -d'v' -f2 | cut -d'.' -f1)
+          if [ "$INSTALLED_VERSION" = "${NODE_VERSION}" ]; then
+            echo "Node.js ${NODE_VERSION} already installed: $(node --version)"
+          else
+            echo "Node.js version mismatch, installing ${NODE_VERSION}..."
+            curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - || exit 1
+            apt-get update -y
+            apt-get install -y nodejs || exit 1
+          fi
+        else
+          echo "Node.js not found, installing ${NODE_VERSION}..."
+          curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - || exit 1
+          apt-get update -y
+          apt-get install -y nodejs || exit 1
+        fi
       - node --version
       - npm --version
   build:
