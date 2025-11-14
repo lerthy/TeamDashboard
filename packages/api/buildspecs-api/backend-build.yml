@@ -36,11 +36,16 @@ phases:
         docker push ${REPOSITORY_URI}:${IMAGE_TAG} || exit 1
         docker push ${REPOSITORY_URI}:latest || exit 1
         echo "Writing image definitions file..."
-        printf '{"ImageURI":"%s"}' ${REPOSITORY_URI}:${IMAGE_TAG} > image-definitions.json
+        # Return to source root and create the file
+        cd ${CODEBUILD_SRC_DIR}
+        echo '{"ImageURI":"'${REPOSITORY_URI}:${IMAGE_TAG}'"}' > image-definitions.json
         echo "Image definitions file created:"
         cat image-definitions.json
+        echo "Verifying file location:"
+        pwd
+        ls -la image-definitions.json
 artifacts:
   files:
     - image-definitions.json
-  base-directory: .
+  name: backend-build-artifacts
 
