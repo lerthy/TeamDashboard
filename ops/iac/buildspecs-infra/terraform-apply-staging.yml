@@ -11,6 +11,11 @@ phases:
     commands:
       - echo "Running Terraform apply for staging..."
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
+      - |
+        # Ensure terraform.tfvars is available
+        if [ -f "${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars" ]; then
+          cp "${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars" terraform.tfvars
+        fi
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - terraform fmt -check
       - terraform validate

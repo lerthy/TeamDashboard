@@ -176,9 +176,6 @@ resource "aws_ecs_task_definition" "api" {
     create_before_destroy = true
     # ECS task definitions are immutable - each change creates a new revision
     # The ECS service will automatically use the latest revision created by this resource
-    # ignore_changes = [revision] prevents Terraform from breaking when AWS increments revisions
-    # This ensures Terraform never tries to read a missing revision
-    ignore_changes = [revision]
   }
 
   container_definitions = jsonencode([
@@ -296,11 +293,11 @@ resource "null_resource" "task_definition_trigger" {
       for container in jsondecode(aws_ecs_task_definition.api.container_definitions) : {
         name             = container.name
         image            = container.image
-        environment      = sort(container.environment)
-        secrets          = sort(container.secrets)
-        portMappings     = container.portMappings
-        logConfiguration = container.logConfiguration
-        healthCheck      = container.healthCheck
+        environment      = join(",", [for e in container.environment : jsonencode(e)])
+        secrets          = join(",", [for s in container.secrets : jsonencode(s)])
+        portMappings     = jsonencode(container.portMappings)
+        logConfiguration = jsonencode(container.logConfiguration)
+        healthCheck      = jsonencode(container.healthCheck)
       }
     ]))
   }
@@ -318,8 +315,7 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
-  # Using family name (without revision) makes ECS automatically use the latest ACTIVE revision
-  task_definition = aws_ecs_task_definition.api.family
+  task_definition = aws_ecs_task_definition.api.arn
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 
