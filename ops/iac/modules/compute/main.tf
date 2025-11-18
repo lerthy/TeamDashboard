@@ -315,8 +315,9 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
-  # Using full ARN ensures Terraform properly references the task definition with revision number
-  task_definition = aws_ecs_task_definition.api.arn
+  # Using family name (without revision) makes ECS automatically use the latest ACTIVE revision
+  # This prevents "couldn't find resource" errors when old revisions are deleted
+  task_definition = aws_ecs_task_definition.api.family
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 
