@@ -22,22 +22,24 @@ phases:
           cp "${CODEBUILD_SRC_DIR_plan_staging_output}/tfplan-staging" tfplan-staging
         fi
       - |
-        # Note: Task definition should already be removed from state in the plan step
-        # If it still exists here, remove it to ensure clean apply
-        # The -replace flag in the apply command will handle any stale references in the plan
+        # Always ensure task definition is removed from state and regenerate plan
+        # The plan file from the plan step may contain stale references to old revisions
+        # By removing from state and regenerating the plan here, we ensure a clean apply
         if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
-          echo "Warning: Task definition still in state. Removing before apply..."
+          echo "Removing task definition from state before apply..."
           terraform state rm module.compute.aws_ecs_task_definition.api || true
         fi
+        echo "Regenerating plan to ensure no stale task definition references..."
+        # Regenerate plan after ensuring task definition is removed from state
+        # This creates a fresh plan that treats the task definition as a create operation
+        terraform plan -out=tfplan-staging -var-file=terraform.tfvars -var="environment=staging"
       - |
         if [ -f terraform.tfvars ]; then
           if [ -f tfplan-staging ]; then
-            # Use -replace to force replacement of task definition without reading old revision
-            # This prevents errors when the plan file references a non-existent revision
-            # The task definition will be recreated with a new revision
-            terraform apply -refresh=false -auto-approve -replace=module.compute.aws_ecs_task_definition.api -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
+            # Apply the freshly regenerated plan
+            terraform apply -auto-approve tfplan-staging
           else
-            echo "ERROR: tfplan-staging not found. Plan file should be passed from previous stage."
+            echo "ERROR: tfplan-staging not found after regeneration."
             exit 1
           fi
         else
