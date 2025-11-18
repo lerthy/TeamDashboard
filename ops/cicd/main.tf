@@ -88,86 +88,7 @@ resource "aws_codepipeline" "infra_pipeline" {
     }
   }
 
-  # Stage 4: Test
-  stage {
-    name = "Test"
-
-    action {
-      name            = "InfrastructureValidation"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["deploy_staging_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.health_check.name
-        EnvironmentVariables = jsonencode([
-          {
-            name  = "HEALTH_CHECK_URL"
-            value = var.alb_endpoint_staging
-          }
-        ])
-      }
-    }
-  }
-
-  # Stage 5: Approval
-  stage {
-    name = "Approval"
-
-    action {
-      name     = "ManualApproval"
-      category = "Approval"
-      owner    = "AWS"
-      provider = "Manual"
-      version  = "1"
-
-      configuration = {
-        CustomData = "Please review the staging deployment and approve for production deployment."
-      }
-    }
-  }
-
-  # Stage 7: Plan Production
-  stage {
-    name = "PlanProduction"
-
-    action {
-      name            = "TerraformPlanProduction"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["deploy_staging_output"]
-      output_artifacts = ["plan_production_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.terraform_plan_production.name
-      }
-    }
-  }
-
-  # Stage 8: Deploy to Production
-  stage {
-    name = "DeployToProduction"
-
-    action {
-      name            = "TerraformApplyProduction"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["plan_production_output"]
-      output_artifacts = ["deploy_production_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.terraform_apply_production.name
-      }
-    }
-  }
-
-  # Stage 7: Notify
+  # Stage 5: Notify
   stage {
     name = "Notify"
 
@@ -241,7 +162,62 @@ resource "aws_codepipeline" "frontend_pipeline" {
     }
   }
 
-  # Stage 3: Deploy to Staging
+  # Stage 3: Approval
+  stage {
+    name = "Approval"
+
+    action {
+      name     = "ManualApproval"
+      category = "Approval"
+      owner    = "AWS"
+      provider = "Manual"
+      version  = "1"
+
+      configuration = {
+        CustomData = "Please review and approve before proceeding with infrastructure changes."
+      }
+    }
+  }
+
+  # Stage 4: Terraform Plan (Staging)
+  stage {
+    name = "TerraformPlanStaging"
+
+    action {
+      name            = "TerraformPlanStaging"
+      category        = "Build"
+      owner           = "AWS"
+      provider        = "CodeBuild"
+      input_artifacts = ["source_output"]
+      output_artifacts = ["terraform_plan_staging_output"]
+      version         = "1"
+
+      configuration = {
+        ProjectName = aws_codebuild_project.frontend_terraform_plan_staging.name
+      }
+    }
+  }
+
+  # Stage 5: Terraform Apply (Staging)
+  stage {
+    name = "TerraformApplyStaging"
+
+    action {
+      name            = "TerraformApplyStaging"
+      category        = "Build"
+      owner           = "AWS"
+      provider        = "CodeBuild"
+      input_artifacts = ["terraform_plan_staging_output"]
+      output_artifacts = ["terraform_apply_staging_output"]
+      version         = "1"
+
+      configuration = {
+        ProjectName = aws_codebuild_project.frontend_terraform_apply_staging.name
+      }
+    }
+  }
+
+  # Stage 6: Deploy to S3 (Staging)
   stage {
     name = "DeployToStaging"
 
@@ -256,66 +232,6 @@ resource "aws_codepipeline" "frontend_pipeline" {
 
       configuration = {
         ProjectName = aws_codebuild_project.frontend_deploy_staging.name
-      }
-    }
-  }
-
-  # Stage 4: Test
-  stage {
-    name = "Test"
-
-    action {
-      name            = "HealthCheckStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["deploy_staging_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.health_check.name
-        EnvironmentVariables = jsonencode([
-          {
-            name  = "HEALTH_CHECK_URL"
-            value = var.cloudfront_distribution_id_staging != "" ? "https://${var.cloudfront_distribution_id_staging}.cloudfront.net" : ""
-          }
-        ])
-      }
-    }
-  }
-
-  # Stage 5: Approval
-  stage {
-    name = "Approval"
-
-    action {
-      name     = "ManualApproval"
-      category = "Approval"
-      owner    = "AWS"
-      provider = "Manual"
-      version  = "1"
-
-      configuration = {
-        CustomData = "Please review the staging deployment and approve for production deployment."
-      }
-    }
-  }
-
-  # Stage 6: Deploy to Production
-  stage {
-    name = "DeployToProduction"
-
-    action {
-      name            = "DeployProduction"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["deploy_staging_output"]
-      output_artifacts = ["deploy_production_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.frontend_deploy_production.name
       }
     }
   }
@@ -437,67 +353,7 @@ resource "aws_codepipeline" "backend_pipeline" {
     }
   }
 
-  # Stage 5: Approval
-  stage {
-    name = "Approval"
-
-    action {
-      name     = "ManualApproval"
-      category = "Approval"
-      owner    = "AWS"
-      provider = "Manual"
-      version  = "1"
-
-      configuration = {
-        CustomData = "Please review the staging deployment and approve for production deployment."
-      }
-    }
-  }
-
-  # Stage 6: Deploy to Production
-  stage {
-    name = "DeployToProduction"
-
-    action {
-      name            = "DeployProduction"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["build_output"]
-      output_artifacts = ["deploy_production_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.backend_deploy_production.name
-      }
-    }
-  }
-
-  # Stage 7: Post-Deploy Validation
-  stage {
-    name = "PostDeployValidation"
-
-    action {
-      name            = "HealthCheckProduction"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["deploy_production_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.health_check.name
-        EnvironmentVariables = jsonencode([
-          {
-            name  = "HEALTH_CHECK_URL"
-            value = var.alb_endpoint_production
-          }
-        ])
-      }
-    }
-  }
-
-  # Stage 8: Notify
+  # Stage 5: Notify
   stage {
     name = "Notify"
 

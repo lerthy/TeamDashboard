@@ -13,11 +13,9 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "terraform-state-formyproject1191919919" # This will be overridden by -backend-config
-    key            = "cicd/pipelines/terraform.tfstate"
-    region         = "us-east-1" # This will be overridden by -backend-config
-    dynamodb_table = "terraform-state-lock" # This will be overridden by -backend-config
-    encrypt        = true
+    # Backend configuration must be provided via -backend-config flags or backend-config.hcl
+    # Example: terraform init -backend-config="bucket=your-bucket" -backend-config="key=cicd/pipelines/terraform.tfstate" -backend-config="region=us-east-1" -backend-config="dynamodb_table=terraform-state-lock"
+    encrypt = true
   }
 }
 

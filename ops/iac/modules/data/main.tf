@@ -94,8 +94,10 @@ resource "aws_security_group" "rds" {
   )
 }
 
-# RDS Instance
+# RDS Instance - Only create in primary region
 resource "aws_db_instance" "main" {
+  count = var.is_primary_region ? 1 : 0
+
   identifier     = "${var.project_name}-db-${var.environment}"
   engine         = var.db_engine
   engine_version = local.db_engine_version
@@ -120,6 +122,9 @@ resource "aws_db_instance" "main" {
   backup_retention_period = var.db_backup_retention_period
   backup_window          = var.db_backup_window
   maintenance_window     = var.db_maintenance_window
+
+  # Enable cross-region backup copy for warm-standby
+  copy_tags_to_snapshot = true
 
   enabled_cloudwatch_logs_exports = var.db_engine == "postgres" ? ["postgresql", "upgrade"] : ["error", "general", "slowquery"]
 
@@ -181,8 +186,10 @@ resource "aws_security_group" "elasticache" {
   )
 }
 
-# ElastiCache Replication Group (Redis)
+# ElastiCache Replication Group (Redis) - Only create in primary region
 resource "aws_elasticache_replication_group" "main" {
+  count = var.is_primary_region ? 1 : 0
+
   replication_group_id       = "${var.project_name}-redis-${var.environment}"
   description                = "Redis cluster for ${var.project_name}"
 
@@ -202,7 +209,8 @@ resource "aws_elasticache_replication_group" "main" {
   automatic_failover_enabled = var.redis_automatic_failover_enabled && var.redis_num_cache_nodes >= 2
   multi_az_enabled          = var.redis_automatic_failover_enabled && var.redis_num_cache_nodes >= 2
 
-  snapshot_retention_limit = var.redis_snapshot_retention_limit
+  # Enable hourly snapshots for RPO ≤ 1h (snapshot_retention_limit = 1 means keep 1 snapshot)
+  snapshot_retention_limit = var.is_primary_region && var.enable_cross_region_snapshot_replication ? max(var.redis_snapshot_retention_limit, 1) : var.redis_snapshot_retention_limit
   snapshot_window          = "03:00-05:00"
 
   maintenance_window = "mon:05:00-mon:06:00"

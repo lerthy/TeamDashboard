@@ -49,7 +49,13 @@ variable "acm_wait_for_validation" {
 }
 
 variable "route53_zone_id" {
-  description = "Route53 hosted zone ID (required if not creating new zone)"
+  description = "Route53 hosted zone ID (optional - will be looked up using route53_zone_name if not provided and route53_create_hosted_zone is false)"
+  type        = string
+  default     = null
+}
+
+variable "route53_zone_name" {
+  description = "Route53 hosted zone name for data source lookup (used when route53_create_hosted_zone is false and route53_zone_id is null)"
   type        = string
   default     = null
 }
@@ -130,6 +136,18 @@ variable "waf_custom_rules" {
 }
 
 # CloudFront Variables
+variable "enable_cloudfront" {
+  description = "Whether to create CloudFront distribution (set to false if certificate is not yet validated)"
+  type        = bool
+  default     = true
+}
+
+variable "cloudfront_aliases" {
+  description = "List of domain aliases (CNAMEs) for the CloudFront distribution"
+  type        = list(string)
+  default     = []
+}
+
 variable "cloudfront_log_bucket_name" {
   description = "S3 bucket name for CloudFront access logs. Must reference an existing bucket. Only used if cloudfront_enable_logging is true."
   type        = string
@@ -218,5 +236,42 @@ variable "cloudfront_compress" {
   description = "Whether to compress content in CloudFront"
   type        = bool
   default     = true
+}
+
+# Failover routing variables
+variable "enable_failover_routing" {
+  description = "Enable Route53 failover routing between primary and secondary regions"
+  type        = bool
+  default     = false
+}
+
+variable "primary_alb_dns_name" {
+  description = "DNS name of the primary region ALB (for failover routing)"
+  type        = string
+  default     = ""
+}
+
+variable "primary_alb_zone_id" {
+  description = "Hosted zone ID of the primary region ALB (for failover routing)"
+  type        = string
+  default     = ""
+}
+
+variable "secondary_alb_dns_name" {
+  description = "DNS name of the secondary region ALB (for failover routing)"
+  type        = string
+  default     = ""
+}
+
+variable "secondary_alb_zone_id" {
+  description = "Hosted zone ID of the secondary region ALB (for failover routing)"
+  type        = string
+  default     = ""
+}
+
+variable "health_check_path" {
+  description = "Health check path for ALB health checks"
+  type        = string
+  default     = "/health"
 }
 

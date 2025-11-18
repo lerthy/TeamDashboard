@@ -67,6 +67,9 @@ resource "aws_cloudfront_distribution" "main" {
   http_version        = var.http_version
   price_class         = var.price_class
 
+  # Custom domain aliases
+  aliases = var.aliases
+
   # WAF WebACL association
   web_acl_id = var.waf_web_acl_arn
 

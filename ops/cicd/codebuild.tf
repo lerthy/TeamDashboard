@@ -156,10 +156,10 @@ resource "aws_codebuild_project" "terraform_apply_staging" {
   }
 }
 
-# CodeBuild project for Terraform Plan (Production)
-resource "aws_codebuild_project" "terraform_plan_production" {
-  name          = "${var.project_name}-terraform-plan-production"
-  description   = "Terraform plan for production environment"
+# CodeBuild project for Frontend Terraform Plan (Staging)
+resource "aws_codebuild_project" "frontend_terraform_plan_staging" {
+  name          = "${var.project_name}-frontend-terraform-plan-staging"
+  description   = "Terraform plan for frontend infrastructure in staging environment"
   build_timeout = 60
   service_role  = aws_iam_role.terraform_execution_role.arn
 
@@ -184,7 +184,7 @@ resource "aws_codebuild_project" "terraform_plan_production" {
     }
     environment_variable {
       name  = "ENVIRONMENT"
-      value = "production"
+      value = "staging"
     }
     environment_variable {
       name  = "AWS_DEFAULT_REGION"
@@ -202,18 +202,18 @@ resource "aws_codebuild_project" "terraform_plan_production" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "ops/iac/buildspecs-infra/terraform-plan-production.yml"
+    buildspec = "packages/web/buildspecs-web/terraform-plan-staging.yml"
   }
 
   tags = {
-    Name = "${var.project_name}-terraform-plan-production"
+    Name = "${var.project_name}-frontend-terraform-plan-staging"
   }
 }
 
-# CodeBuild project for Terraform Apply (Production)
-resource "aws_codebuild_project" "terraform_apply_production" {
-  name          = "${var.project_name}-terraform-apply-production"
-  description   = "Terraform apply for production environment"
+# CodeBuild project for Frontend Terraform Apply (Staging)
+resource "aws_codebuild_project" "frontend_terraform_apply_staging" {
+  name          = "${var.project_name}-frontend-terraform-apply-staging"
+  description   = "Terraform apply for frontend infrastructure in staging environment"
   build_timeout = 60
   service_role  = aws_iam_role.terraform_execution_role.arn
 
@@ -238,7 +238,7 @@ resource "aws_codebuild_project" "terraform_apply_production" {
     }
     environment_variable {
       name  = "ENVIRONMENT"
-      value = "production"
+      value = "staging"
     }
     environment_variable {
       name  = "AWS_DEFAULT_REGION"
@@ -256,11 +256,11 @@ resource "aws_codebuild_project" "terraform_apply_production" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "ops/iac/buildspecs-infra/terraform-apply-production.yml"
+    buildspec = "packages/web/buildspecs-web/terraform-apply-staging.yml"
   }
 
   tags = {
-    Name = "${var.project_name}-terraform-apply-production"
+    Name = "${var.project_name}-frontend-terraform-apply-staging"
   }
 }
 
@@ -333,44 +333,6 @@ resource "aws_codebuild_project" "frontend_deploy_staging" {
 
   tags = {
     Name = "${var.project_name}-frontend-deploy-staging"
-  }
-}
-
-# CodeBuild project for Frontend Deploy (Production)
-resource "aws_codebuild_project" "frontend_deploy_production" {
-  name          = "${var.project_name}-frontend-deploy-production"
-  description   = "Deploy frontend to S3 production and invalidate CloudFront"
-  build_timeout = 30
-  service_role  = aws_iam_role.codebuild_role.arn
-
-  artifacts {
-    type = "CODEPIPELINE"
-  }
-
-  environment {
-    compute_type                = "BUILD_GENERAL1_SMALL"
-    image                       = "aws/codebuild/standard:7.0"
-    type                        = "LINUX_CONTAINER"
-    image_pull_credentials_type = "CODEBUILD"
-    privileged_mode             = false
-
-    environment_variable {
-      name  = "S3_BUCKET"
-      value = var.s3_bucket_frontend_production
-    }
-    environment_variable {
-      name  = "CLOUDFRONT_DISTRIBUTION_ID"
-      value = var.cloudfront_distribution_id_production
-    }
-  }
-
-  source {
-    type      = "CODEPIPELINE"
-    buildspec = "packages/web/buildspecs-web/frontend-deploy-production.yml"
-  }
-
-  tags = {
-    Name = "${var.project_name}-frontend-deploy-production"
   }
 }
 
@@ -455,48 +417,6 @@ resource "aws_codebuild_project" "backend_deploy_staging" {
 
   tags = {
     Name = "${var.project_name}-backend-deploy-staging"
-  }
-}
-
-# CodeBuild project for Backend Deploy (Production)
-resource "aws_codebuild_project" "backend_deploy_production" {
-  name          = "${var.project_name}-backend-deploy-production"
-  description   = "Deploy backend to ECS production"
-  build_timeout = 30
-  service_role  = aws_iam_role.codebuild_role.arn
-
-  artifacts {
-    type = "CODEPIPELINE"
-  }
-
-  environment {
-    compute_type                = "BUILD_GENERAL1_SMALL"
-    image                       = "aws/codebuild/standard:7.0"
-    type                        = "LINUX_CONTAINER"
-    image_pull_credentials_type = "CODEBUILD"
-    privileged_mode             = false
-
-    environment_variable {
-      name  = "AWS_DEFAULT_REGION"
-      value = var.aws_region
-    }
-    environment_variable {
-      name  = "ECS_CLUSTER"
-      value = var.ecs_cluster_production
-    }
-    environment_variable {
-      name  = "ECS_SERVICE"
-      value = var.ecs_service_production
-    }
-  }
-
-  source {
-    type      = "CODEPIPELINE"
-    buildspec = "packages/api/buildspecs-api/backend-deploy-production.yml"
-  }
-
-  tags = {
-    Name = "${var.project_name}-backend-deploy-production"
   }
 }
 

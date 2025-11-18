@@ -17,6 +17,12 @@ variable "acm_certificate_arn" {
   type        = string
 }
 
+variable "aliases" {
+  description = "List of domain aliases (CNAMEs) for the CloudFront distribution"
+  type        = list(string)
+  default     = []
+}
+
 variable "log_bucket_name" {
   description = "S3 bucket name for CloudFront access logs (optional). Must reference an existing bucket. Only used if enable_logging is true."
   type        = string

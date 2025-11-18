@@ -44,18 +44,14 @@ output "sns_topic_name" {
 output "codebuild_projects" {
   description = "Map of CodeBuild project names to ARNs"
   value = {
-    infra_build                = aws_codebuild_project.infra_build.arn
-    terraform_plan_staging     = aws_codebuild_project.terraform_plan_staging.arn
-    terraform_apply_staging    = aws_codebuild_project.terraform_apply_staging.arn
-    terraform_plan_production  = aws_codebuild_project.terraform_plan_production.arn
-    terraform_apply_production = aws_codebuild_project.terraform_apply_production.arn
-    frontend_build             = aws_codebuild_project.frontend_build.arn
-    frontend_deploy_staging    = aws_codebuild_project.frontend_deploy_staging.arn
-    frontend_deploy_production = aws_codebuild_project.frontend_deploy_production.arn
-    backend_build              = aws_codebuild_project.backend_build.arn
-    backend_deploy_staging     = aws_codebuild_project.backend_deploy_staging.arn
-    backend_deploy_production  = aws_codebuild_project.backend_deploy_production.arn
-    health_check               = aws_codebuild_project.health_check.arn
+    infra_build             = aws_codebuild_project.infra_build.arn
+    terraform_plan_staging  = aws_codebuild_project.terraform_plan_staging.arn
+    terraform_apply_staging = aws_codebuild_project.terraform_apply_staging.arn
+    frontend_build          = aws_codebuild_project.frontend_build.arn
+    frontend_deploy_staging = aws_codebuild_project.frontend_deploy_staging.arn
+    backend_build           = aws_codebuild_project.backend_build.arn
+    backend_deploy_staging  = aws_codebuild_project.backend_deploy_staging.arn
+    health_check            = aws_codebuild_project.health_check.arn
   }
 }
 

@@ -5,7 +5,7 @@
 # DO NOT commit this file to version control.
 # ============================================================================
 
-bucket         = "terraform-state-formyproject1191919919"
+bucket         = "lerdi-devops-project-state"
 key            = "iac/terraform.tfstate"
 region         = "us-east-1"
 dynamodb_table = "terraform-state-lock"

@@ -33,18 +33,8 @@ variable "ecr_repository_api" {
   type        = string
 }
 
-variable "ecr_repository_web" {
-  description = "ECR repository name for Web"
-  type        = string
-}
-
 variable "ecs_cluster_staging" {
   description = "ECS cluster name for staging"
-  type        = string
-}
-
-variable "ecs_cluster_production" {
-  description = "ECS cluster name for production"
   type        = string
 }
 
@@ -53,18 +43,8 @@ variable "ecs_service_staging" {
   type        = string
 }
 
-variable "ecs_service_production" {
-  description = "ECS service name for production"
-  type        = string
-}
-
 variable "s3_bucket_frontend_staging" {
   description = "S3 bucket name for frontend staging"
-  type        = string
-}
-
-variable "s3_bucket_frontend_production" {
-  description = "S3 bucket name for frontend production"
   type        = string
 }
 
@@ -74,20 +54,8 @@ variable "cloudfront_distribution_id_staging" {
   default     = ""
 }
 
-variable "cloudfront_distribution_id_production" {
-  description = "CloudFront distribution ID for production"
-  type        = string
-  default     = ""
-}
-
 variable "alb_endpoint_staging" {
   description = "ALB endpoint URL for staging health checks"
-  type        = string
-  default     = ""
-}
-
-variable "alb_endpoint_production" {
-  description = "ALB endpoint URL for production health checks"
   type        = string
   default     = ""
 }

@@ -27,22 +27,22 @@ output "waf_web_acl_id" {
 # CloudFront Outputs
 output "cloudfront_distribution_id" {
   description = "ID of the CloudFront distribution"
-  value       = module.cloudfront.distribution_id
+  value       = length(module.cloudfront) > 0 ? module.cloudfront[0].distribution_id : null
 }
 
 output "cloudfront_distribution_arn" {
   description = "ARN of the CloudFront distribution"
-  value       = module.cloudfront.distribution_arn
+  value       = length(module.cloudfront) > 0 ? module.cloudfront[0].distribution_arn : null
 }
 
 output "cloudfront_distribution_domain_name" {
   description = "Domain name of the CloudFront distribution"
-  value       = module.cloudfront.distribution_domain_name
+  value       = length(module.cloudfront) > 0 ? module.cloudfront[0].distribution_domain_name : null
 }
 
 output "cloudfront_distribution_hosted_zone_id" {
   description = "Hosted zone ID of the CloudFront distribution"
-  value       = module.cloudfront.distribution_hosted_zone_id
+  value       = length(module.cloudfront) > 0 ? module.cloudfront[0].distribution_hosted_zone_id : null
 }
 
 # Route53 Outputs

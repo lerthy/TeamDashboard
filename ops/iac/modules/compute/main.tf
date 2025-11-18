@@ -2,7 +2,8 @@
 # Compute Module - Main Resources
 # ============================================================================
 # This module creates ECS Fargate cluster, services, task definitions,
-# target groups, security groups, and IAM roles for web and API services.
+# security groups, and IAM roles for API service.
+# Note: Web service is deployed to S3/CloudFront, not ECS.
 # ============================================================================
 
 # ECS Cluster
@@ -22,21 +23,9 @@ resource "aws_ecs_cluster" "main" {
   )
 }
 
-# CloudWatch Log Groups
-resource "aws_cloudwatch_log_group" "web" {
-  name              = "/ecs/${var.project_name}/web"
-  retention_in_days = var.log_retention_days
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-web-logs"
-    }
-  )
-}
-
+# CloudWatch Log Group for API Service
 resource "aws_cloudwatch_log_group" "api" {
-  name              = "/ecs/${var.project_name}/api"
+  name              = "/aws/app/${var.environment}"
   retention_in_days = var.log_retention_days
 
   tags = merge(
@@ -85,16 +74,21 @@ resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "secretsmanager:GetSecretValue",
-          "secretsmanager:DescribeSecret"
-        ]
-        Resource = "*"
-      }
-    ]
+    Statement = concat(
+      var.db_username_secret_arn != null && var.db_password_secret_arn != null ? [
+        {
+          Effect = "Allow"
+          Action = [
+            "secretsmanager:GetSecretValue",
+            "secretsmanager:DescribeSecret"
+          ]
+          Resource = [
+            var.db_username_secret_arn,
+            var.db_password_secret_arn
+          ]
+        }
+      ] : []
+    )
   })
 }
 
@@ -129,16 +123,7 @@ resource "aws_security_group" "ecs" {
   description = "Security group for ECS Fargate tasks"
   vpc_id      = var.vpc_id
 
-  # Allow inbound from ALB (will be configured when ALB is created)
-  # For now, we'll allow HTTP/HTTPS from VPC CIDR
-  ingress {
-    description = "Allow HTTP from VPC"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.main.cidr_block]
-  }
-
+  # Allow inbound from ALB for API service
   ingress {
     description = "Allow API port from VPC"
     from_port   = 5002
@@ -170,60 +155,7 @@ data "aws_vpc" "main" {
 }
 
 # Target groups are now created in the ALB module
-# These are referenced via variables: web_target_group_arn and api_target_group_arn
-
-# Task Definition for Web Service
-resource "aws_ecs_task_definition" "web" {
-  family                   = "${var.project_name}-web"
-  network_mode             = "awsvpc"
-  requires_compatibilities = ["FARGATE"]
-  cpu                      = var.web_cpu
-  memory                   = var.web_memory
-  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
-  task_role_arn            = aws_iam_role.ecs_task.arn
-
-  container_definitions = jsonencode([
-    {
-      name      = "web"
-      image     = var.ecr_image_web
-      essential = true
-
-      portMappings = [
-        {
-          containerPort = 80
-          protocol      = "tcp"
-        }
-      ]
-
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          "awslogs-group"         = aws_cloudwatch_log_group.web.name
-          "awslogs-region"        = data.aws_region.current.name
-          "awslogs-stream-prefix" = "ecs"
-        }
-      }
-
-      healthCheck = {
-        command = [
-          "CMD-SHELL",
-          "wget --no-verbose --tries=1 --spider http://localhost/health || exit 1"
-        ]
-        interval    = 30
-        timeout     = 3
-        retries     = 3
-        startPeriod = 5
-      }
-    }
-  ])
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-web-task"
-    }
-  )
-}
+# API target group is referenced via variable: api_target_group_arn
 
 # Task Definition for API Service
 resource "aws_ecs_task_definition" "api" {
@@ -281,43 +213,17 @@ resource "aws_ecs_task_definition" "api" {
 # Data source for current AWS region
 data "aws_region" "current" {}
 
-# ECS Service for Web
-resource "aws_ecs_service" "web" {
-  name            = "${var.project_name}-web"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.web.arn
-  desired_count   = var.web_desired_count
-  launch_type     = "FARGATE"
-
-  network_configuration {
-    subnets          = var.private_subnets
-    security_groups  = [aws_security_group.ecs.id]
-    assign_public_ip = false
-  }
-
-  dynamic "load_balancer" {
-    for_each = var.web_target_group_arn != null ? [1] : []
-    content {
-      target_group_arn = var.web_target_group_arn
-      container_name   = "web"
-      container_port   = 80
-    }
-  }
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-web-service"
-    }
-  )
+# ECS Service for API
+# Use full desired count for primary region, minimal (1) for warm-standby secondary region
+locals {
+  api_desired_count = var.is_primary_region ? var.api_desired_count : 1
 }
 
-# ECS Service for API
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.api.arn
-  desired_count   = var.api_desired_count
+  desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 
   network_configuration {
@@ -341,5 +247,55 @@ resource "aws_ecs_service" "api" {
       Name = "${var.project_name}-api-service"
     }
   )
+
+  # Enable auto-scaling for warm-standby (secondary region can scale up on failover)
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+}
+
+# Auto-scaling configuration for ECS service
+resource "aws_appautoscaling_target" "api" {
+  max_capacity       = var.is_primary_region ? var.api_desired_count * 4 : var.api_desired_count * 4
+  min_capacity       = local.api_desired_count
+  resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.api.name}"
+  scalable_dimension = "ecs:service:DesiredCount"
+  service_namespace  = "ecs"
+}
+
+# Auto-scaling policy - CPU-based scaling
+resource "aws_appautoscaling_policy" "api_cpu" {
+  name               = "${var.project_name}-api-cpu-autoscaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.api.resource_id
+  scalable_dimension = aws_appautoscaling_target.api.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.api.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+    target_value       = 70.0
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 60
+  }
+}
+
+# Auto-scaling policy - Memory-based scaling
+resource "aws_appautoscaling_policy" "api_memory" {
+  name               = "${var.project_name}-api-memory-autoscaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.api.resource_id
+  scalable_dimension = aws_appautoscaling_target.api.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.api.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageMemoryUtilization"
+    }
+    target_value       = 80.0
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 60
+  }
 }
 

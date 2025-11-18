@@ -23,19 +23,9 @@ variable "acm_certificate_arn" {
   default     = null
 }
 
-variable "web_target_port" {
-  description = "Port for web target group"
-  type        = number
-}
-
 variable "api_target_port" {
   description = "Port for API target group"
   type        = number
-}
-
-variable "health_check_path_web" {
-  description = "Health check path for web service"
-  type        = string
 }
 
 variable "health_check_path_api" {

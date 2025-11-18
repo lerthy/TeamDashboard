@@ -23,9 +23,9 @@ The system consists of four main services:
 
 2. Set up environment variables:
    ```bash
-   # Copy .env.example files if needed
-   cp api/.env.example api/.env
-   cp web/.env.example web/.env
+   # Copy .env.example to .env and update with your values
+   cp .env.example .env
+   # Edit .env with your actual configuration values
    ```
 
 3. Start all services:

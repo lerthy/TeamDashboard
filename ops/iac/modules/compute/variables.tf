@@ -17,11 +17,6 @@ variable "public_subnets" {
   type        = list(string)
 }
 
-variable "ecr_image_web" {
-  description = "ECR image URI for web service"
-  type        = string
-}
-
 variable "ecr_image_api" {
   description = "ECR image URI for API service"
   type        = string
@@ -38,18 +33,6 @@ variable "environment" {
   default     = "staging"
 }
 
-variable "web_cpu" {
-  description = "CPU units for web service (256 = 0.25 vCPU)"
-  type        = number
-  default     = 256
-}
-
-variable "web_memory" {
-  description = "Memory in MB for web service"
-  type        = number
-  default     = 512
-}
-
 variable "api_cpu" {
   description = "CPU units for API service (512 = 0.5 vCPU)"
   type        = number
@@ -60,12 +43,6 @@ variable "api_memory" {
   description = "Memory in MB for API service"
   type        = number
   default     = 1024
-}
-
-variable "web_desired_count" {
-  description = "Desired number of web service tasks"
-  type        = number
-  default     = 2
 }
 
 variable "api_desired_count" {
@@ -86,15 +63,27 @@ variable "tags" {
   default     = {}
 }
 
-variable "web_target_group_arn" {
-  description = "ARN of the web target group from ALB module"
-  type        = string
-  default     = null
-}
-
 variable "api_target_group_arn" {
   description = "ARN of the API target group from ALB module"
   type        = string
   default     = null
+}
+
+variable "db_username_secret_arn" {
+  description = "ARN of the database username secret in Secrets Manager"
+  type        = string
+  default     = null
+}
+
+variable "db_password_secret_arn" {
+  description = "ARN of the database password secret in Secrets Manager"
+  type        = string
+  default     = null
+}
+
+variable "is_primary_region" {
+  description = "Whether this is the primary region (true) or secondary warm-standby region (false)"
+  type        = bool
+  default     = true
 }
 

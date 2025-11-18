@@ -22,19 +22,9 @@ output "alb_security_group_id" {
   value       = aws_security_group.alb.id
 }
 
-output "web_target_group_arn" {
-  description = "ARN of the web target group"
-  value       = aws_lb_target_group.web.arn
-}
-
 output "api_target_group_arn" {
   description = "ARN of the API target group"
   value       = aws_lb_target_group.api.arn
-}
-
-output "web_target_group_id" {
-  description = "ID of the web target group"
-  value       = aws_lb_target_group.web.id
 }
 
 output "api_target_group_id" {

@@ -18,6 +18,20 @@ provider "aws" {
   }
 }
 
+# AWS Provider for us-east-1 (required for ACM certificates used by CloudFront)
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
+    }
+  }
+}
+
 # Network Module
 module "network" {
   source = "./modules/network"
@@ -42,23 +56,24 @@ module "compute" {
   vpc_id             = module.network.vpc_id
   private_subnets    = module.network.private_subnet_ids
   public_subnets     = module.network.public_subnet_ids
-  ecr_image_web      = var.ecr_image_web
   ecr_image_api      = var.ecr_image_api
   project_name       = var.project_name
   environment        = var.environment
-  web_cpu            = var.web_cpu
-  web_memory         = var.web_memory
   api_cpu            = var.api_cpu
   api_memory         = var.api_memory
-  web_desired_count  = var.web_desired_count
-  api_desired_count  = var.api_desired_count
+  api_desired_count  = var.aws_region == var.primary_region ? var.api_desired_count : var.secondary_region_desired_count
   log_retention_days = var.log_retention_days
   tags               = var.tags
+  is_primary_region  = var.aws_region == var.primary_region
 
   # ALB target groups (initially null, will be updated after ALB is created)
-  # Note: After first apply, update these to: module.alb.web_target_group_arn and module.alb.api_target_group_arn
-  web_target_group_arn = null
+  # Note: After first apply, update to: module.alb.api_target_group_arn
+  # Web is served via S3/CloudFront, not through ALB
   api_target_group_arn = null
+
+  # Secrets Manager ARNs for IAM policy restriction
+  db_username_secret_arn = module.data.db_username_secret_arn
+  db_password_secret_arn = module.data.db_password_secret_arn
 }
 
 # ALB Module (Application Load Balancer)
@@ -69,9 +84,7 @@ module "alb" {
   public_subnets     = module.network.public_subnet_ids
   alb_name           = var.alb_name
   acm_certificate_arn = null  # Will be updated after edge module creates ACM certificate
-  web_target_port    = var.alb_web_target_port
   api_target_port    = var.alb_api_target_port
-  health_check_path_web = var.alb_health_check_path_web
   health_check_path_api = var.alb_health_check_path_api
   ecs_security_group_id = module.compute.ecs_security_group_id  # Still needed for reference, but not used in security group rules
   project_name       = var.project_name
@@ -117,6 +130,10 @@ module "ecr" {
   enable_image_scanning         = var.ecr_enable_image_scanning
   untagged_image_expiration_days = var.ecr_untagged_image_expiration_days
   tags                         = var.tags
+
+  # ECR Replication (only in primary region)
+  enable_replication = var.enable_multi_region && var.aws_region == var.primary_region
+  replication_regions = var.enable_multi_region && var.aws_region == var.primary_region ? [var.secondary_region] : []
 }
 
 # Data Module (RDS and ElastiCache)
@@ -128,6 +145,8 @@ module "data" {
   ecs_security_group_id = module.compute.ecs_security_group_id
   project_name          = var.project_name
   environment           = var.environment
+  is_primary_region     = var.aws_region == var.primary_region
+  secondary_region      = var.secondary_region
 
   # RDS Configuration
   db_engine                = var.db_engine
@@ -152,12 +171,20 @@ module "data" {
   redis_automatic_failover_enabled = var.redis_automatic_failover_enabled
   redis_snapshot_retention_limit = var.redis_snapshot_retention_limit
 
+  # Cross-region backup/snapshot replication (cost-optimized warm-standby)
+  enable_cross_region_backup_replication = var.rds_enable_cross_region_backup
+  enable_cross_region_snapshot_replication = var.redis_enable_cross_region_snapshot_replication
+
   tags = var.tags
 }
 
 # Edge Module (CloudFront, WAF, Route53, ACM)
 module "edge" {
   source = "./modules/edge"
+
+  providers = {
+    aws.us_east_1 = aws.us_east_1
+  }
 
   domain_name  = var.edge_domain_name
   alb_domain_name = module.alb.alb_dns_name
@@ -172,6 +199,7 @@ module "edge" {
 
   # Route53 Configuration
   route53_zone_id        = var.edge_route53_zone_id
+  route53_zone_name      = var.edge_route53_zone_name
   route53_create_hosted_zone = var.edge_route53_create_hosted_zone
 
   # WAF Configuration
@@ -186,6 +214,8 @@ module "edge" {
   waf_custom_rules          = var.edge_waf_custom_rules
 
   # CloudFront Configuration
+  enable_cloudfront              = var.edge_enable_cloudfront
+  cloudfront_aliases              = var.edge_cloudfront_aliases
   cloudfront_log_bucket_name     = var.edge_cloudfront_log_bucket_name
   cloudfront_enable_logging      = var.edge_cloudfront_enable_logging
   cloudfront_default_root_object = var.edge_cloudfront_default_root_object
@@ -202,8 +232,72 @@ module "edge" {
   cloudfront_max_ttl              = var.edge_cloudfront_max_ttl
   cloudfront_compress              = var.edge_cloudfront_compress
 
+  # Failover routing configuration (only in primary region, requires secondary ALB info)
+  enable_failover_routing = var.enable_multi_region && var.aws_region == var.primary_region
+  primary_alb_dns_name    = var.aws_region == var.primary_region ? module.alb.alb_dns_name : ""
+  primary_alb_zone_id     = var.aws_region == var.primary_region ? module.alb.alb_zone_id : ""
+  # Note: Secondary ALB DNS name and zone ID should be provided via variables
+  # after secondary region is deployed, or retrieved via data sources
+  secondary_alb_dns_name  = var.secondary_region_alb_dns_name != null ? var.secondary_region_alb_dns_name : ""
+  secondary_alb_zone_id   = var.secondary_region_alb_zone_id != null ? var.secondary_region_alb_zone_id : ""
+  health_check_path       = var.alb_health_check_path_api
+
   depends_on = [
     module.alb
+  ]
+}
+
+# Observability Module (CloudWatch Dashboards and Alarms)
+module "observability" {
+  count  = var.enable_observability ? 1 : 0
+  source = "./modules/observability"
+
+  project_name  = var.project_name
+  environment   = var.environment
+  tags          = var.tags
+
+  # ECS Resources
+  ecs_cluster_name    = module.compute.cluster_name
+  ecs_cluster_arn     = module.compute.cluster_arn
+  ecs_service_api_name = module.compute.api_service_name
+
+  # ALB Resources
+  alb_arn                      = module.alb.alb_arn
+  alb_target_group_api_arn_suffix = split("/", module.alb.api_target_group_arn)[length(split("/", module.alb.api_target_group_arn)) - 1]
+
+  # RDS Resources
+  rds_instance_id    = module.data.rds_id
+  rds_instance_class = var.db_instance_class
+
+  # ElastiCache Resources
+  elasticache_replication_group_id = module.data.elasticache_replication_group_id
+
+  # SNS Topic
+  sns_topic_arn          = var.sns_topic_arn
+  create_sns_topic       = var.create_sns_topic
+  sns_notification_emails = var.sns_notification_emails
+
+  # Alarm Configuration
+  enable_cpu_alarms         = var.enable_cpu_alarms
+  enable_memory_alarms      = var.enable_memory_alarms
+  enable_error_rate_alarms  = var.enable_error_rate_alarms
+  enable_rds_alarms         = var.enable_rds_alarms
+  enable_elasticache_alarms = var.enable_elasticache_alarms
+  cpu_threshold             = var.cpu_threshold
+  memory_threshold          = var.memory_threshold
+  error_rate_threshold      = var.error_rate_threshold
+  rds_cpu_threshold         = var.rds_cpu_threshold
+  rds_connection_threshold   = var.rds_connection_threshold
+  elasticache_cpu_threshold  = var.elasticache_cpu_threshold
+  elasticache_memory_threshold = var.elasticache_memory_threshold
+  alarm_evaluation_periods  = var.alarm_evaluation_periods
+  alarm_period              = var.alarm_period
+  alarm_statistic           = var.alarm_statistic
+
+  depends_on = [
+    module.compute,
+    module.alb,
+    module.data
   ]
 }
 

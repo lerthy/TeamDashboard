@@ -11,22 +11,37 @@ module "route53_zone" {
 
   domain_name              = var.domain_name
   zone_id                  = var.route53_zone_id
+  zone_name                = var.route53_zone_name != null ? var.route53_zone_name : var.domain_name
   create_hosted_zone       = var.route53_create_hosted_zone
   cloudfront_domain_name   = ""  # Placeholder, will be updated after CloudFront is created
   cloudfront_hosted_zone_id = ""  # Placeholder, will be updated after CloudFront is created
   project_name             = var.project_name
   environment              = var.environment
   tags                     = var.tags
+
+  # Failover routing configuration (only used when enable_failover_routing is true)
+  enable_failover_routing  = var.enable_failover_routing
+  primary_alb_dns_name     = var.primary_alb_dns_name
+  primary_alb_zone_id      = var.primary_alb_zone_id
+  secondary_alb_dns_name   = var.secondary_alb_dns_name
+  secondary_alb_zone_id    = var.secondary_alb_zone_id
+  health_check_path        = var.health_check_path
 }
 
-# Get the zone ID (either from created zone or provided)
+# Get the zone ID (either from created zone, provided zone_id, or data source lookup)
 locals {
-  route53_zone_id = var.route53_create_hosted_zone ? module.route53_zone.hosted_zone_id : var.route53_zone_id
+  route53_zone_id = var.route53_create_hosted_zone ? module.route53_zone.hosted_zone_id : (
+    var.route53_zone_id != null ? var.route53_zone_id : module.route53_zone.hosted_zone_id
+  )
 }
 
 # ACM Module - Certificate for CloudFront
 module "acm" {
   source = "./acm"
+
+  providers = {
+    aws = aws.us_east_1
+  }
 
   domain_name               = var.domain_name
   subject_alternative_names = var.subject_alternative_names
@@ -62,11 +77,13 @@ module "waf" {
 
 # CloudFront Module - CDN Distribution
 module "cloudfront" {
+  count  = var.enable_cloudfront ? 1 : 0
   source = "./cloudfront"
 
   alb_domain_name         = var.alb_domain_name
   waf_web_acl_arn        = module.waf.web_acl_arn
   acm_certificate_arn    = module.acm.certificate_arn
+  aliases                = length(var.cloudfront_aliases) > 0 ? var.cloudfront_aliases : [var.domain_name]
   log_bucket_name        = var.cloudfront_log_bucket_name
   enable_logging         = var.cloudfront_enable_logging
   default_root_object    = var.cloudfront_default_root_object
@@ -94,14 +111,14 @@ module "cloudfront" {
 
 # Route53 DNS Records for CloudFront (created after CloudFront distribution is ready)
 resource "aws_route53_record" "cloudfront_a" {
-  count   = (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
+  count   = var.enable_cloudfront && (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
   zone_id = local.route53_zone_id
   name    = var.domain_name
   type    = "A"
 
   alias {
-    name                   = module.cloudfront.distribution_domain_name
-    zone_id                = module.cloudfront.distribution_hosted_zone_id
+    name                   = module.cloudfront[0].distribution_domain_name
+    zone_id                = module.cloudfront[0].distribution_hosted_zone_id
     evaluate_target_health = false
   }
 
@@ -111,14 +128,14 @@ resource "aws_route53_record" "cloudfront_a" {
 }
 
 resource "aws_route53_record" "cloudfront_aaaa" {
-  count   = (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
+  count   = var.enable_cloudfront && (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
   zone_id = local.route53_zone_id
   name    = var.domain_name
   type    = "AAAA"
 
   alias {
-    name                   = module.cloudfront.distribution_domain_name
-    zone_id                = module.cloudfront.distribution_hosted_zone_id
+    name                   = module.cloudfront[0].distribution_domain_name
+    zone_id                = module.cloudfront[0].distribution_hosted_zone_id
     evaluate_target_health = false
   }
 

@@ -200,8 +200,7 @@ resource "aws_iam_role_policy" "codebuild_policy" {
               "ecr:CompleteLayerUpload"
             ]
             Resource = [
-              "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_api}",
-              "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_web}"
+              "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_api}"
             ]
           },
       {
@@ -214,7 +213,11 @@ resource "aws_iam_role_policy" "codebuild_policy" {
           "ecs:RegisterTaskDefinition",
           "ecs:UpdateService"
         ]
-        Resource = "*"
+        Resource = [
+          "arn:aws:ecs:${var.aws_region}:*:cluster/${var.ecs_cluster_staging}",
+          "arn:aws:ecs:${var.aws_region}:*:service/${var.ecs_cluster_staging}/*",
+          "arn:aws:ecs:${var.aws_region}:*:task-definition/*"
+        ]
       },
       {
         Effect = "Allow"
@@ -240,9 +243,7 @@ resource "aws_iam_role_policy" "codebuild_policy" {
         ]
         Resource = [
           "arn:aws:s3:::${var.s3_bucket_frontend_staging}",
-          "arn:aws:s3:::${var.s3_bucket_frontend_staging}/*",
-          "arn:aws:s3:::${var.s3_bucket_frontend_production}",
-          "arn:aws:s3:::${var.s3_bucket_frontend_production}/*"
+          "arn:aws:s3:::${var.s3_bucket_frontend_staging}/*"
         ]
       },
       {
@@ -314,25 +315,185 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      # EC2 permissions - scoped to resources tagged with Project
       {
         Effect = "Allow"
         Action = [
-          "ec2:*",
-          "ecs:*",
-          "rds:*",
-          "elasticache:*",
-          "s3:*",
+          "ec2:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateTags",
+          "ec2:DeleteTags"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # ECS permissions - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
+          "ecs:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # RDS permissions - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
+          "rds:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # ElastiCache permissions - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
+          "elasticache:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # S3 permissions - scoped to state bucket and project-tagged buckets
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
+          "s3:GetBucketVersioning",
+          "s3:PutBucketVersioning",
+          "s3:GetBucketAcl",
+          "s3:PutBucketAcl"
+        ]
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}",
+          "arn:aws:s3:::${var.terraform_state_bucket}/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # CloudFront, Route53, WAF - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
           "cloudfront:*",
           "route53:*",
-          "waf:*",
-          "logs:*",
-          "xray:*",
-          "secretsmanager:*",
-          "dms:*",
+          "waf:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # CloudWatch Logs - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # X-Ray - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
+          "xray:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # Secrets Manager - scoped to project-tagged secrets
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # DMS - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
+          "dms:*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # IAM permissions - scoped to project-named roles and policies
+      {
+        Effect = "Allow"
+        Action = [
           "iam:GetRole",
           "iam:GetRolePolicy",
           "iam:ListRolePolicies",
           "iam:ListAttachedRolePolicies",
+          "iam:GetPolicy",
+          "iam:ListPolicyVersions"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
           "iam:CreateRole",
           "iam:UpdateRole",
           "iam:DeleteRole",
@@ -340,15 +501,54 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "iam:DeleteRolePolicy",
           "iam:AttachRolePolicy",
           "iam:DetachRolePolicy",
-          "iam:PassRole",
           "iam:CreatePolicy",
-          "iam:GetPolicy",
-          "iam:ListPolicyVersions",
           "iam:DeletePolicy",
           "iam:TagRole",
           "iam:TagPolicy"
         ]
         Resource = "*"
+        Condition = {
+          StringLike = {
+            "iam:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:PassRole"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = [
+              "ecs-tasks.amazonaws.com",
+              "ec2.amazonaws.com",
+              "ecs.amazonaws.com"
+            ]
+          }
+          StringLike = {
+            "iam:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # CloudWatch metrics and alarms - needed for observability
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:PutMetricAlarm",
+          "cloudwatch:DeleteAlarms",
+          "cloudwatch:DescribeAlarms",
+          "cloudwatch:PutDashboard",
+          "cloudwatch:DeleteDashboards",
+          "cloudwatch:GetDashboard"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
       }
     ]
   })

@@ -19,7 +19,7 @@ phases:
     commands:
       - echo "Running Terraform init..."
       - cd ${TERRAFORM_WORKING_DIR}
-      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=infra/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
+      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
       - echo "Running security scan with Checkov..."
       - checkov -d . --framework terraform --quiet || true
       - echo "Running TFLint..."
@@ -27,12 +27,9 @@ phases:
       - tflint . || true
       - echo "Running Terraform validate..."
       - terraform validate
-      - echo "Skipping Terraform plan in build stage (planning happens in dedicated plan stages with proper variables)"
-      - echo "Build stage focuses on syntax validation and security scanning"
   post_build:
     commands:
       - echo "Build completed successfully"
-      - echo "Terraform code validated and scanned for security issues"
 artifacts:
   files:
     - '**/*'

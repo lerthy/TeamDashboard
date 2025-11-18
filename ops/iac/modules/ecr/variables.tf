@@ -53,3 +53,15 @@ variable "untagged_image_expiration_days" {
   default     = 7
 }
 
+variable "enable_replication" {
+  description = "Enable ECR replication to secondary region"
+  type        = bool
+  default     = true
+}
+
+variable "replication_regions" {
+  description = "List of regions to replicate ECR images to"
+  type        = list(string)
+  default     = []
+}
+

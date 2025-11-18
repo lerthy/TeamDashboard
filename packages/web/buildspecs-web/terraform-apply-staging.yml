@@ -9,22 +9,24 @@ phases:
       - terraform version
   build:
     commands:
-      - echo "Running Terraform plan for production..."
+      - echo "Running Terraform apply for staging (frontend infrastructure)..."
       - cd ${TERRAFORM_WORKING_DIR}
-      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=infra/production/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
+      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
       - |
         if [ -f terraform.tfvars ]; then
-          echo "Using terraform.tfvars file..."
-          terraform plan -out=tfplan-production -var-file=terraform.tfvars -var="environment=production"
+          if [ -f tfplan-staging ]; then
+            terraform apply -auto-approve -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
+          else
+            echo "ERROR: tfplan-staging not found. Plan file should be passed from previous stage."
+            exit 1
+          fi
         else
           echo "ERROR: terraform.tfvars not found. Please ensure terraform.tfvars exists in ${TERRAFORM_WORKING_DIR}"
-          echo "You can create it from terraform.tfvars.example or provide variables via environment variables"
           exit 1
         fi
   post_build:
     commands:
-      - echo "Terraform plan completed"
-      - terraform show -json tfplan-production > tfplan-production.json || true
+      - echo "Terraform apply completed for staging"
 artifacts:
   files:
     - '**/*'

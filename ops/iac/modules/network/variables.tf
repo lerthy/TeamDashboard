@@ -51,3 +51,9 @@ variable "tags" {
   default     = {}
 }
 
+variable "aws_region" {
+  description = "AWS region for resources (optional, defaults to provider region)"
+  type        = string
+  default     = null
+}
+

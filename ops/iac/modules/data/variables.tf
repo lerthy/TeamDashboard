@@ -147,3 +147,39 @@ variable "tags" {
   default     = {}
 }
 
+variable "is_primary_region" {
+  description = "Whether this is the primary region (true) or secondary warm-standby region (false)"
+  type        = bool
+  default     = true
+}
+
+variable "primary_region_rds_arn" {
+  description = "ARN of the primary region RDS instance (for cross-region backup replication)"
+  type        = string
+  default     = null
+}
+
+variable "primary_region_elasticache_replication_group_id" {
+  description = "Replication group ID of primary region ElastiCache (for snapshot replication)"
+  type        = string
+  default     = null
+}
+
+variable "secondary_region" {
+  description = "Secondary region name for backup replication"
+  type        = string
+  default     = null
+}
+
+variable "enable_cross_region_backup_replication" {
+  description = "Enable cross-region backup replication for RDS"
+  type        = bool
+  default     = true
+}
+
+variable "enable_cross_region_snapshot_replication" {
+  description = "Enable cross-region snapshot replication for ElastiCache"
+  type        = bool
+  default     = true
+}
+

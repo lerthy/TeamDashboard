@@ -37,3 +37,16 @@ output "private_route_table_ids" {
   value       = aws_route_table.private[*].id
 }
 
+output "vpc_cidr_block" {
+  description = "CIDR block of the VPC"
+  value       = aws_vpc.main.cidr_block
+}
+
+output "aws_region" {
+  description = "AWS region where resources are deployed"
+  value       = data.aws_region.current.name
+}
+
+# Data source for current AWS region
+data "aws_region" "current" {}
+

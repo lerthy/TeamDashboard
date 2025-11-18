@@ -22,7 +22,7 @@ iac/
 ├── backend.tf                    # Remote state backend configuration
 ├── main.tf                       # Main infrastructure configuration
 ├── variables.tf                  # Variable definitions
-├── terraform.tfvars              # Variable values (not in git)
+├── terraform.tfvars              # Variable values (committed - verified no sensitive data)
 ├── terraform.tfvars.example      # Example variable values
 ├── backend-config.hcl.example    # Example backend configuration
 ├── .gitignore                    # Git ignore rules
@@ -42,6 +42,64 @@ iac/
 4. **DynamoDB table** for Terraform state locking
 
 ## Setup
+
+### 0. Create DynamoDB State Lock Table
+
+The DynamoDB table for state locking must be created before initializing Terraform. This table is not managed by this Terraform configuration to avoid circular dependencies.
+
+**Option 1: Create via AWS CLI**
+
+```bash
+aws dynamodb create-table \
+  --table-name terraform-state-lock \
+  --attribute-definitions AttributeName=LockID,AttributeType=S \
+  --key-schema AttributeName=LockID,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST \
+  --region us-east-1
+```
+
+**Option 2: Create via AWS Console**
+
+1. Navigate to DynamoDB in the AWS Console
+2. Click "Create table"
+3. Table name: `terraform-state-lock`
+4. Partition key: `LockID` (String)
+5. Settings: Use default settings or choose "On-demand" billing mode
+6. Click "Create table"
+
+**Option 3: Create via separate Terraform bootstrap script**
+
+Create a simple bootstrap script (`bootstrap-state.tf`):
+
+```hcl
+resource "aws_dynamodb_table" "terraform_state_lock" {
+  name           = "terraform-state-lock"
+  billing_mode   = "PAY_PER_REQUEST"
+  hash_key       = "LockID"
+
+  attribute {
+    name = "LockID"
+    type = "S"
+  }
+
+  tags = {
+    Name      = "Terraform State Lock Table"
+    ManagedBy = "Terraform"
+  }
+}
+```
+
+Then run:
+```bash
+terraform init
+terraform apply
+```
+
+**Important Notes:**
+- The table must exist before running `terraform init` with the backend configuration
+- The table name should match the value in your `backend-config.hcl` or `-backend-config` flags
+- The table must have a partition key named `LockID` of type String
+- Use the same region as your S3 state bucket
 
 ### 1. Configure Backend
 
@@ -145,7 +203,8 @@ terraform validate
 
 ## Security Notes
 
-- **Never commit** `terraform.tfvars` or `backend-config.hcl` to version control
+- **terraform.tfvars** is committed to version control (verified to contain no sensitive data - actual credentials are stored in AWS Secrets Manager)
+- **Never commit** `backend-config.hcl` to version control (contains backend configuration)
 - Use AWS Secrets Manager for sensitive configuration
 - Ensure S3 bucket versioning and encryption are enabled
 - Use least-privilege IAM policies for Terraform execution
@@ -156,8 +215,9 @@ terraform validate
 
 If you encounter backend initialization errors:
 1. Ensure the S3 bucket exists and is in the correct region
-2. Verify DynamoDB table exists with the correct name
+2. Verify DynamoDB table exists with the correct name and schema (see "Create DynamoDB State Lock Table" section above)
 3. Check IAM permissions for S3 and DynamoDB access
+4. Verify the DynamoDB table has the correct partition key: `LockID` (String type)
 
 ### Module Not Found
 

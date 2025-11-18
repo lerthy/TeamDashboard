@@ -11,7 +11,7 @@ Three pipelines are defined:
 3. **Backend Pipeline**: Builds Docker images and deploys to ECS
 
 Each pipeline follows the same stage pattern:
-- Source → Build → Deploy to Staging → Test → Approval → Deploy to Production → Notify
+- Source → Build → Deploy to Staging → Test → Notify
 
 ## Prerequisites
 
@@ -38,19 +38,15 @@ ops/cicd/
 ops/iac/buildspecs-infra/   # Infrastructure buildspecs
 ├── infra-build.yml
 ├── terraform-plan-staging.yml
-├── terraform-apply-staging.yml
-├── terraform-plan-production.yml
-└── terraform-apply-production.yml
+└── terraform-apply-staging.yml
 
 packages/web/buildspecs-web/  # Frontend buildspecs
 ├── frontend-build.yml
-├── frontend-deploy-staging.yml
-└── frontend-deploy-production.yml
+└── frontend-deploy-staging.yml
 
 packages/api/buildspecs-api/  # Backend buildspecs
 ├── backend-build.yml
 ├── backend-deploy-staging.yml
-├── backend-deploy-production.yml
 └── health-check.yml
 ```
 
@@ -62,18 +58,14 @@ The CodeBuild projects reference buildspec files organized by component. These f
 - `infra-build.yml` - Infrastructure build with Terraform and security scans
 - `terraform-plan-staging.yml` - Terraform plan for staging
 - `terraform-apply-staging.yml` - Terraform apply for staging
-- `terraform-plan-production.yml` - Terraform plan for production
-- `terraform-apply-production.yml` - Terraform apply for production
 
 ### Frontend Buildspecs (`packages/web/buildspecs-web/`)
 - `frontend-build.yml` - Frontend static asset build
 - `frontend-deploy-staging.yml` - Frontend deployment to S3 staging
-- `frontend-deploy-production.yml` - Frontend deployment to S3 production
 
 ### Backend Buildspecs (`packages/api/buildspecs-api/`)
 - `backend-build.yml` - Backend Docker image build and ECR push
 - `backend-deploy-staging.yml` - Backend deployment to ECS staging
-- `backend-deploy-production.yml` - Backend deployment to ECS production
 - `health-check.yml` - Health check endpoint validation
 
 **Important**: These buildspec files must be created before deploying the pipelines. They should be committed to the repository so CodeBuild can access them. All buildspecs use environment variables and avoid hardcoded AWS values.
@@ -135,9 +127,6 @@ terraform apply
 - **Source**: Monitors GitHub repository for changes
 - **Build**: Runs Terraform init, security scans (Checkov, TFLint), and validation
 - **Deploy Staging**: Runs Terraform plan and apply for staging environment
-- **Test**: Validates infrastructure deployment
-- **Approval**: Manual approval required before production
-- **Deploy Production**: Runs Terraform plan and apply for production environment
 - **Notify**: Sends SNS notification
 
 ### Frontend Pipeline
@@ -145,9 +134,6 @@ terraform apply
 - **Source**: Monitors GitHub repository for changes in `packages/web/`
 - **Build**: Runs `npm run build` to create static assets
 - **Deploy Staging**: Uploads to S3 staging bucket and invalidates CloudFront
-- **Test**: Health check on staging CloudFront endpoint
-- **Approval**: Manual approval required
-- **Deploy Production**: Uploads to S3 production bucket and invalidates CloudFront
 - **Notify**: Sends SNS notification
 
 ### Backend Pipeline
@@ -156,9 +142,6 @@ terraform apply
 - **Build**: Builds Docker image and pushes to ECR
 - **Deploy Staging**: Updates ECS service in staging cluster
 - **Test**: Health check on staging ALB endpoint (`/health`)
-- **Approval**: Manual approval required
-- **Deploy Production**: Updates ECS service in production cluster
-- **Post-Deploy Validation**: Health check on production ALB endpoint
 - **Notify**: Sends SNS notification
 
 ## IAM Roles
@@ -242,6 +225,105 @@ terraform destroy
 
 **Warning**: This will delete all pipelines, CodeBuild projects, IAM roles, and the SNS topic. Make sure you want to do this!
 
+## Terraform Version
+
+The pipelines use Terraform version **1.12.2** as specified in the CodeBuild environment variables. 
+
+**Important**: Before triggering pipelines, verify that Terraform 1.12.2 is the correct version for your infrastructure code. Check the [Terraform releases page](https://releases.hashicorp.com/terraform/) to ensure compatibility.
+
+To update the Terraform version, modify the `TERRAFORM_VERSION` environment variable in `codebuild.tf` for all CodeBuild projects that use Terraform.
+
+## Terraform Variables (terraform.tfvars) Handling
+
+The infrastructure Terraform buildspecs require a `terraform.tfvars` file in the `ops/iac/` directory. 
+
+**Current Implementation**: `terraform.tfvars` is **committed to the repository** after verification that it contains no sensitive data. The file only contains:
+- Configuration values (regions, instance types, resource names)
+- References to AWS Secrets Manager (secret names, not actual secrets)
+- Public identifiers (account IDs, domain names)
+
+**Security Note**: Actual credentials (database passwords, etc.) are stored securely in AWS Secrets Manager and are referenced by name only in `terraform.tfvars`. The buildspecs will automatically find `terraform.tfvars` in the repository during pipeline execution.
+
+### Alternative Options (if you need to store sensitive values)
+
+If you need to add sensitive values in the future, you can use one of these approaches:
+
+**Option 1: Store in S3**
+1. Upload sensitive `terraform.tfvars` to an S3 bucket
+2. Modify buildspecs to download the file before Terraform init
+3. Ensure CodeBuild role has `s3:GetObject` permission
+
+**Option 2: Use AWS Systems Manager Parameter Store**
+1. Store variables as parameters in Parameter Store (encrypted with KMS)
+2. Modify buildspecs to retrieve and create `terraform.tfvars`
+3. Ensure CodeBuild role has `ssm:GetParameter` permission
+
+## Pre-Trigger Verification Checklist
+
+Before triggering any pipeline, verify the following:
+
+### Infrastructure Prerequisites
+
+- [ ] **Terraform State Bucket**: S3 bucket `lerdi-devops-project-state` (or value from `terraform_backend_bucket`) exists and is accessible
+- [ ] **DynamoDB Lock Table**: Table `terraform-state-lock` (or value from `terraform_backend_dynamodb_table`) exists with partition key `LockID` (String)
+- [ ] **CodeStar Connection**: Connection ARN is valid and connection status is "Available" in AWS Console
+- [ ] **terraform.tfvars**: File exists in `ops/iac/` directory (committed to repository - verified no sensitive data)
+- [ ] **Terraform Version**: Verify Terraform 1.12.2 is compatible with your infrastructure code
+
+### Application Prerequisites (for Backend/Frontend Pipelines)
+
+- [ ] **ECR Repositories**: 
+  - Repository `team-project-dashboard-api` (or value from `ecr_repository_api`) exists
+  - Repository `team-project-dashboard-web` (or value from `ecr_repository_web`) exists (if used)
+- [ ] **ECS Cluster**: Cluster `team-project-dashboard-staging` (or value from `ecs_cluster_staging`) exists
+- [ ] **ECS Service**: Service `api-staging` (or value from `ecs_service_staging`) exists in the cluster
+- [ ] **S3 Bucket**: Bucket `team-project-dashboard-frontend-staging` (or value from `s3_bucket_frontend_staging`) exists with appropriate permissions
+- [ ] **CloudFront Distribution** (optional): Distribution ID is correct if provided in variables
+- [ ] **ALB Endpoint** (optional): ALB endpoint URL is correct if provided for health checks
+
+### IAM Permissions
+
+- [ ] **CodePipeline Role**: Has permissions to access S3, CodeBuild, CodeStar, and SNS
+- [ ] **CodeBuild Role**: Has permissions for ECR, ECS, S3, CloudFront, and Terraform state bucket
+- [ ] **Terraform Execution Role**: Has broad permissions for infrastructure provisioning (scoped to project tags)
+
+### Verification Commands
+
+Run these AWS CLI commands to verify resources:
+
+```bash
+# Check S3 bucket
+aws s3 ls s3://lerdi-devops-project-state
+
+# Check DynamoDB table
+aws dynamodb describe-table --table-name terraform-state-lock
+
+# Check CodeStar connection
+aws codestar-connections get-connection --connection-arn <YOUR_CONNECTION_ARN>
+
+# Check ECR repositories
+aws ecr describe-repositories --repository-names team-project-dashboard-api
+
+# Check ECS cluster
+aws ecs describe-clusters --clusters team-project-dashboard-staging
+
+# Check ECS service
+aws ecs describe-services --cluster team-project-dashboard-staging --services api-staging
+
+# Check S3 bucket for frontend
+aws s3 ls s3://team-project-dashboard-frontend-staging
+```
+
+### First-Time Setup
+
+If this is the first time setting up pipelines:
+
+1. **Deploy CI/CD Infrastructure First**: Apply the Terraform configuration in `ops/cicd/` to create pipelines
+2. **Verify Pipeline Creation**: Check AWS Console to confirm all three pipelines are created
+3. **terraform.tfvars**: Already committed to repository - no additional configuration needed
+4. **Trigger Infrastructure Pipeline**: Start with the infrastructure pipeline to provision application resources
+5. **Trigger Application Pipelines**: Once infrastructure is ready, trigger frontend and backend pipelines
+
 ## Notes
 
 - Terraform infrastructure code is expected to exist in `ops/iac/`
@@ -249,4 +331,5 @@ terraform destroy
 - DynamoDB table configured via `terraform_backend_dynamodb_table` variable is used for state locking
 - All resources are tagged with project name (from `project_tag_name` variable) and "ManagedBy: Terraform"
 - No hardcoded values - all configuration is via variables in `terraform.tfvars`
+- **Backend state key**: All buildspecs use `key=iac/terraform.tfstate` to match `backend-config.hcl`
 

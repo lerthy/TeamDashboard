@@ -34,16 +34,8 @@ resource "aws_security_group" "alb" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  # Allow outbound to ECS services (web and API ports) within VPC
+  # Allow outbound to API service within VPC
   # Using VPC CIDR to avoid circular dependency with ECS security group
-  egress {
-    description = "Allow outbound to web service"
-    from_port   = var.web_target_port
-    to_port     = var.web_target_port
-    protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.main.cidr_block]
-  }
-
   egress {
     description = "Allow outbound to API service"
     from_port   = var.api_target_port
@@ -96,40 +88,8 @@ resource "aws_lb" "main" {
   )
 }
 
-# Target Group for Web Service
-resource "aws_lb_target_group" "web" {
-  name        = "tpd-${var.environment}-web-tg"
-  port        = var.web_target_port
-  protocol    = "HTTP"
-  vpc_id      = var.vpc_id
-  target_type = "ip"
-
-  health_check {
-    enabled             = true
-    healthy_threshold   = var.health_check_healthy_threshold
-    unhealthy_threshold = var.health_check_unhealthy_threshold
-    timeout             = var.health_check_timeout
-    interval            = var.health_check_interval
-    path                = var.health_check_path_web
-    matcher             = "200"
-    protocol            = "HTTP"
-    port                = "traffic-port"
-  }
-
-  deregistration_delay = var.deregistration_delay
-
-  tags = merge(
-    var.tags,
-    {
-      Name        = "${var.project_name}-web-tg"
-      Project     = var.project_name
-      ManagedBy   = "Terraform"
-      Environment = var.environment
-    }
-  )
-}
-
 # Target Group for API Service
+# Note: Web service is served via S3/CloudFront, not through ALB
 resource "aws_lb_target_group" "api" {
   name        = "tpd-${var.environment}-api-tg"
   port        = var.api_target_port
@@ -199,10 +159,11 @@ resource "aws_lb_listener" "https" {
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = var.acm_certificate_arn
 
-  # Default action: forward to web target group
+  # Default action: forward to API target group
+  # Web is served via S3/CloudFront
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.web.arn
+    target_group_arn = aws_lb_target_group.api.arn
   }
 
   tags = merge(
