@@ -50,7 +50,24 @@ resource "aws_codepipeline" "infra_pipeline" {
     }
   }
 
-  # Stage 3: Plan Staging
+  # Stage 3: Approval
+  stage {
+    name = "Approval"
+
+    action {
+      name     = "ManualApproval"
+      category = "Approval"
+      owner    = "AWS"
+      provider = "Manual"
+      version  = "1"
+
+      configuration = {
+        CustomData = "Please review and approve before proceeding with infrastructure changes."
+      }
+    }
+  }
+
+  # Stage 4: Plan Staging
   stage {
     name = "PlanStaging"
 
@@ -69,7 +86,7 @@ resource "aws_codepipeline" "infra_pipeline" {
     }
   }
 
-  # Stage 4: Deploy to Staging
+  # Stage 5: Deploy to Staging
   stage {
     name = "DeployToStaging"
 
@@ -88,7 +105,7 @@ resource "aws_codepipeline" "infra_pipeline" {
     }
   }
 
-  # Stage 5: Notify
+  # Stage 6: Notify
   stage {
     name = "Notify"
 
@@ -310,7 +327,24 @@ resource "aws_codepipeline" "backend_pipeline" {
     }
   }
 
-  # Stage 3: Deploy to Staging
+  # Stage 3: Approval
+  stage {
+    name = "Approval"
+
+    action {
+      name     = "ManualApproval"
+      category = "Approval"
+      owner    = "AWS"
+      provider = "Manual"
+      version  = "1"
+
+      configuration = {
+        CustomData = "Please review and approve before proceeding with backend deployment."
+      }
+    }
+  }
+
+  # Stage 4: Deploy to Staging
   stage {
     name = "DeployToStaging"
 
@@ -329,7 +363,7 @@ resource "aws_codepipeline" "backend_pipeline" {
     }
   }
 
-  # Stage 4: Test
+  # Stage 5: Test
   stage {
     name = "Test"
 
@@ -353,7 +387,7 @@ resource "aws_codepipeline" "backend_pipeline" {
     }
   }
 
-  # Stage 5: Notify
+  # Stage 6: Notify
   stage {
     name = "Notify"
 

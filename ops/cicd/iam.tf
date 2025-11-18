@@ -329,6 +329,46 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "arn:aws:logs:${var.aws_region}:*:log-group:/aws/codebuild/${var.project_name}-*:*"
         ]
       },
+      # CloudWatch Logs read permissions (required for Terraform to check existing log groups)
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams",
+          "logs:GetLogEvents"
+        ]
+        Resource = "*"
+      },
+      # ECR read permissions (required for Terraform to check existing repositories)
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:DescribeRepositories",
+          "ecr:DescribeRegistry",
+          "ecr:GetRepositoryPolicy",
+          "ecr:ListRepositories",
+          "ecr:DescribeImages",
+          "ecr:GetAuthorizationToken"
+        ]
+        Resource = "*"
+      },
+      # EC2 read permissions (required for Terraform to check existing resources)
+      {
+        Effect = "Allow"
+        Action = [
+          "ec2:DescribeVpcs",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeInternetGateways",
+          "ec2:DescribeNatGateways",
+          "ec2:DescribeRouteTables",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeNetworkAcls",
+          "ec2:DescribeVpcEndpoints",
+          "ec2:DescribeAvailabilityZones",
+          "ec2:DescribeAccountAttributes"
+        ]
+        Resource = "*"
+      },
       # EC2 permissions - scoped to resources tagged with Project
       {
         Effect = "Allow"
