@@ -87,3 +87,9 @@ variable "is_primary_region" {
   default     = true
 }
 
+variable "cors_origin" {
+  description = "CORS origin URL for the API (frontend domain)"
+  type        = string
+  default     = null
+}
+

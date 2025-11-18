@@ -5,17 +5,17 @@
 # ============================================================================
 
 # AWS Configuration
-aws_region  = "us-east-1"  # Current deployment region (use "us-east-1" for primary, "eu-north-1" for secondary)
+aws_region   = "us-east-1" # Current deployment region (use "us-east-1" for primary, "eu-north-1" for secondary)
 project_name = "team-project-dashboard"
 environment  = "staging"
 
 # Multi-Region Warm-Standby Configuration
-primary_region   = "us-east-1"
-secondary_region = "eu-north-1"
-enable_multi_region = false  # Set to true after initial deployment and ALB DNS names are available
+primary_region      = "us-east-1"
+secondary_region    = "eu-north-1"
+enable_multi_region = false # Set to true after initial deployment and ALB DNS names are available
 
 # Secondary Region Configuration (warm-standby)
-secondary_region_desired_count = 1  # Minimal capacity for warm-standby (typically 1 task)
+secondary_region_desired_count = 1 # Minimal capacity for warm-standby (typically 1 task)
 
 # Secondary Region Network (optional - defaults to same as primary if not specified)
 # secondary_region_vpc_cidr = "10.1.0.0/16"
@@ -77,12 +77,12 @@ ecr_image_api = "103441327537.dkr.ecr.us-east-1.amazonaws.com/team-project-dashb
 
 # ECS Task Configuration
 # API service configuration
-api_cpu           = 512   # 0.5 vCPU
-api_memory        = 1024  # 1024 MB (1 GB)
-api_desired_count = 2     # Number of tasks
+api_cpu           = 512  # 0.5 vCPU
+api_memory        = 1024 # 1024 MB (1 GB)
+api_desired_count = 2    # Number of tasks
 
 # CloudWatch Log Retention
-log_retention_days = 7    # Log retention in days
+log_retention_days = 7 # Log retention in days
 
 # ============================================================================
 # ECR Configuration
@@ -129,46 +129,47 @@ edge_acm_subject_alternative_names = []
 edge_acm_validation_method = "DNS"
 
 # Wait for ACM certificate validation to complete (recommended: true)
-# Set to false to allow Terraform to continue - certificate will still validate in background
-edge_acm_wait_for_validation = false
+edge_acm_wait_for_validation = true
 
 # CloudFront Configuration
 # Enable CloudFront (set to false if certificate is not yet validated)
-edge_enable_cloudfront = false  # Set to true after certificate is validated
+edge_enable_cloudfront = true # Set to true after certificate is validated
+# S3 bucket name for frontend static assets
+edge_cloudfront_s3_bucket_name = "team-project-dashboard-web-staging-502339147589"
 # Domain aliases for CloudFront (defaults to [edge_domain_name] if empty)
 # edge_cloudfront_aliases = ["lerdi.devops.konitron.com"]
 
 # WAF Configuration
-edge_waf_name = "team-project-dashboard-waf"
-edge_waf_scope = "CLOUDFRONT"  # Must be CLOUDFRONT for CloudFront distributions
+edge_waf_name  = "team-project-dashboard-waf"
+edge_waf_scope = "CLOUDFRONT" # Must be CLOUDFRONT for CloudFront distributions
 
 # ============================================================================
 # Data Layer Configuration (RDS and ElastiCache)
 # ============================================================================
 
 # RDS Configuration
-db_engine = "postgres"  # or "mysql"
-db_instance_class = "db.t3.micro"
-db_name = "teamprojectdashboard"
-db_username_secret_name = "team-project-dashboard/db/username"
-db_password_secret_name = "team-project-dashboard/db/password"
-db_allocated_storage = 20
-db_multi_az = false  # Set to true for production
-db_backup_retention_period = 1  # Free tier limit (max 1 day)
+db_engine                      = "postgres" # or "mysql"
+db_instance_class              = "db.t3.micro"
+db_name                        = "teamprojectdashboard"
+db_username_secret_name        = "team-project-dashboard/db/username"
+db_password_secret_name        = "team-project-dashboard/db/password"
+db_allocated_storage           = 20
+db_multi_az                    = false # Set to true for production
+db_backup_retention_period     = 1     # Free tier limit (max 1 day)
 rds_enable_cross_region_backup = true  # Enable for cost-optimized warm-standby
 
 # ElastiCache Configuration
-redis_node_type = "cache.t3.micro"
-redis_num_cache_nodes = 1
-redis_engine_version = "7.0"
-redis_snapshot_retention_limit = 1  # Hourly snapshots for RPO ≤ 1h
-redis_enable_cross_region_snapshot_replication = true  # Enable for cost-optimized warm-standby
+redis_node_type                                = "cache.t3.micro"
+redis_num_cache_nodes                          = 1
+redis_engine_version                           = "7.0"
+redis_snapshot_retention_limit                 = 1    # Hourly snapshots for RPO ≤ 1h
+redis_enable_cross_region_snapshot_replication = true # Enable for cost-optimized warm-standby
 
 # ============================================================================
 # ALB Configuration
 # ============================================================================
 
-alb_name = "team-project-dashboard-alb"
-alb_api_target_port = 5002
+alb_name                  = "team-project-dashboard-alb"
+alb_api_target_port       = 5002
 alb_health_check_path_api = "/health"
 

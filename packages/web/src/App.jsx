@@ -44,6 +44,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/index.html" element={<Navigate to="/" replace />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </BrowserRouter>

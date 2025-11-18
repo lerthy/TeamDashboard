@@ -32,22 +32,22 @@ locals {
   # Region-specific configurations
   regions = {
     primary = {
-      provider_alias     = null
-      is_primary         = true
-      desired_count      = var.api_desired_count
-      vpc_cidr           = var.vpc_cidr
-      public_subnets     = var.public_subnets
-      private_subnets    = var.private_subnets
-      azs                = var.azs
+      provider_alias  = null
+      is_primary      = true
+      desired_count   = var.api_desired_count
+      vpc_cidr        = var.vpc_cidr
+      public_subnets  = var.public_subnets
+      private_subnets = var.private_subnets
+      azs             = var.azs
     }
     secondary = {
-      provider_alias     = "eu_north_1"
-      is_primary         = false
-      desired_count      = var.secondary_region_desired_count
-      vpc_cidr           = var.secondary_region_vpc_cidr != null ? var.secondary_region_vpc_cidr : var.vpc_cidr
-      public_subnets     = var.secondary_region_public_subnets != null ? var.secondary_region_public_subnets : var.public_subnets
-      private_subnets    = var.secondary_region_private_subnets != null ? var.secondary_region_private_subnets : var.private_subnets
-      azs                = var.secondary_region_azs != null ? var.secondary_region_azs : var.azs
+      provider_alias  = "eu_north_1"
+      is_primary      = false
+      desired_count   = var.secondary_region_desired_count
+      vpc_cidr        = var.secondary_region_vpc_cidr != null ? var.secondary_region_vpc_cidr : var.vpc_cidr
+      public_subnets  = var.secondary_region_public_subnets != null ? var.secondary_region_public_subnets : var.public_subnets
+      private_subnets = var.secondary_region_private_subnets != null ? var.secondary_region_private_subnets : var.private_subnets
+      azs             = var.secondary_region_azs != null ? var.secondary_region_azs : var.azs
     }
   }
 }

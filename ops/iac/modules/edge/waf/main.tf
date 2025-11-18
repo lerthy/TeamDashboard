@@ -9,34 +9,34 @@ locals {
   # Build managed rule groups list
   default_managed_rules = concat(
     var.enable_common_rules ? [{
-      name            = "AWSManagedRulesCommonRuleSet"
-      vendor_name     = "AWS"
-      priority        = 1
-      excluded_rules  = []
+      name           = "AWSManagedRulesCommonRuleSet"
+      vendor_name    = "AWS"
+      priority       = 1
+      excluded_rules = []
     }] : [],
     var.enable_known_bad_inputs ? [{
-      name            = "AWSManagedRulesKnownBadInputsRuleSet"
-      vendor_name     = "AWS"
-      priority        = 2
-      excluded_rules  = []
+      name           = "AWSManagedRulesKnownBadInputsRuleSet"
+      vendor_name    = "AWS"
+      priority       = 2
+      excluded_rules = []
     }] : [],
     var.enable_linux_rules ? [{
-      name            = "AWSManagedRulesLinuxRuleSet"
-      vendor_name     = "AWS"
-      priority        = 3
-      excluded_rules  = []
+      name           = "AWSManagedRulesLinuxRuleSet"
+      vendor_name    = "AWS"
+      priority       = 3
+      excluded_rules = []
     }] : [],
     var.enable_unix_rules ? [{
-      name            = "AWSManagedRulesUnixRuleSet"
-      vendor_name     = "AWS"
-      priority        = 4
-      excluded_rules  = []
+      name           = "AWSManagedRulesUnixRuleSet"
+      vendor_name    = "AWS"
+      priority       = 4
+      excluded_rules = []
     }] : [],
     var.enable_bot_control ? [{
-      name            = "AWSManagedRulesBotControlRuleSet"
-      vendor_name     = "AWS"
-      priority        = 5
-      excluded_rules  = []
+      name           = "AWSManagedRulesBotControlRuleSet"
+      vendor_name    = "AWS"
+      priority       = 5
+      excluded_rules = []
     }] : []
   )
 
@@ -57,10 +57,10 @@ locals {
         name     = rule.name
         priority = rule.priority
         override_action = {
-          none = {}
+          none  = {}
           count = null
         }
-        action = null  # Managed rules use override_action, not action
+        action = null # Managed rules use override_action, not action
         statement = {
           managed_rule_group_statement = {
             name        = rule.name

@@ -30,7 +30,7 @@ resource "aws_s3_bucket_public_access_block" "pipeline_artifacts" {
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
-  restrict_public_buckets  = true
+  restrict_public_buckets = true
 }
 
 # CodePipeline Service Role
@@ -181,36 +181,36 @@ resource "aws_iam_role_policy" "codebuild_policy" {
           "${aws_s3_bucket.pipeline_artifacts.arn}/*"
         ]
       },
-          {
-            Effect = "Allow"
-            Action = [
-              "ecr:GetAuthorizationToken"
-            ]
-            Resource = "*"
-          },
-          {
-            Effect = "Allow"
-            Action = [
-              "ecr:CreateRepository",
-              "ecr:DescribeRepositories"
-            ]
-            Resource = "*"
-          },
-          {
-            Effect = "Allow"
-            Action = [
-              "ecr:BatchCheckLayerAvailability",
-              "ecr:GetDownloadUrlForLayer",
-              "ecr:BatchGetImage",
-              "ecr:PutImage",
-              "ecr:InitiateLayerUpload",
-              "ecr:UploadLayerPart",
-              "ecr:CompleteLayerUpload"
-            ]
-            Resource = [
-              "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_api}"
-            ]
-          },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:CreateRepository",
+          "ecr:DescribeRepositories"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchGetImage",
+          "ecr:PutImage",
+          "ecr:InitiateLayerUpload",
+          "ecr:UploadLayerPart",
+          "ecr:CompleteLayerUpload"
+        ]
+        Resource = [
+          "arn:aws:ecr:${var.aws_region}:*:repository/${var.ecr_repository_api}"
+        ]
+      },
       {
         Effect = "Allow"
         Action = [
@@ -262,25 +262,25 @@ resource "aws_iam_role_policy" "codebuild_policy" {
         ]
         Resource = "*"
       },
-          {
-            Effect = "Allow"
-            Action = [
-              "s3:ListBucket"
-            ]
-            Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
-          },
-          {
-            Effect = "Allow"
-            Action = [
-              "s3:GetObject",
-              "s3:PutObject",
-              "s3:GetBucketVersioning",
-              "s3:GetBucketLocation"
-            ]
-            Resource = [
-              "arn:aws:s3:::${var.terraform_state_bucket}/*"
-            ]
-          },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:GetBucketVersioning",
+          "s3:GetBucketLocation"
+        ]
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}/*"
+        ]
+      },
       {
         Effect = "Allow"
         Action = [

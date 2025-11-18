@@ -20,10 +20,10 @@ variable "waf_scope" {
 variable "managed_rule_groups" {
   description = "List of managed rule group configurations. Each item should be a map with 'name' and optional 'vendor_name' and 'priority'"
   type = list(object({
-    name            = string
-    vendor_name     = optional(string, "AWS")
-    priority        = optional(number)
-    excluded_rules  = optional(list(string), [])
+    name           = string
+    vendor_name    = optional(string, "AWS")
+    priority       = optional(number)
+    excluded_rules = optional(list(string), [])
   }))
   default = []
 }
@@ -61,14 +61,14 @@ variable "enable_unix_rules" {
 variable "custom_rules" {
   description = "List of custom rule configurations"
   type = list(object({
-    name            = string
-    priority        = number
-    statement       = any
-    action          = string
+    name      = string
+    priority  = number
+    statement = any
+    action    = string
     visibility_config = object({
       cloudwatch_metrics_enabled = bool
       metric_name                = string
-      sampled_requests_enabled    = bool
+      sampled_requests_enabled   = bool
     })
   }))
   default = []

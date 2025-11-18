@@ -38,10 +38,10 @@ data "aws_secretsmanager_secret_version" "db_password" {
 locals {
   db_username = try(jsondecode(data.aws_secretsmanager_secret_version.db_username.secret_string)["username"], data.aws_secretsmanager_secret_version.db_username.secret_string)
   db_password = try(jsondecode(data.aws_secretsmanager_secret_version.db_password.secret_string)["password"], data.aws_secretsmanager_secret_version.db_password.secret_string)
-  
+
   # Determine database port based on engine
   db_port = var.db_engine == "postgres" ? 5432 : 3306
-  
+
   # Determine engine version (use valid versions available in AWS)
   # PostgreSQL 15.8 and MySQL 8.0.35 are stable versions
   db_engine_version = var.db_engine == "postgres" ? "15.8" : "8.0.35"
@@ -106,7 +106,7 @@ resource "aws_db_instance" "main" {
   allocated_storage     = var.db_allocated_storage
   max_allocated_storage = var.db_allocated_storage * 2
   storage_type          = "gp3"
-  storage_encrypted      = true
+  storage_encrypted     = true
 
   db_name  = var.db_name
   username = local.db_username
@@ -115,20 +115,20 @@ resource "aws_db_instance" "main" {
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.rds.id]
 
-  multi_az               = var.db_multi_az
-  publicly_accessible    = false
-  skip_final_snapshot    = var.db_skip_final_snapshot
-  deletion_protection    = var.db_deletion_protection
+  multi_az                = var.db_multi_az
+  publicly_accessible     = false
+  skip_final_snapshot     = var.db_skip_final_snapshot
+  deletion_protection     = var.db_deletion_protection
   backup_retention_period = var.db_backup_retention_period
-  backup_window          = var.db_backup_window
-  maintenance_window     = var.db_maintenance_window
+  backup_window           = var.db_backup_window
+  maintenance_window      = var.db_maintenance_window
 
   # Enable cross-region backup copy for warm-standby
   copy_tags_to_snapshot = true
 
   enabled_cloudwatch_logs_exports = var.db_engine == "postgres" ? ["postgresql", "upgrade"] : ["error", "general", "slowquery"]
 
-  performance_insights_enabled = true
+  performance_insights_enabled          = true
   performance_insights_retention_period = 7
 
   tags = merge(
@@ -190,8 +190,8 @@ resource "aws_security_group" "elasticache" {
 resource "aws_elasticache_replication_group" "main" {
   count = var.is_primary_region ? 1 : 0
 
-  replication_group_id       = "${var.project_name}-redis-${var.environment}"
-  description                = "Redis cluster for ${var.project_name}"
+  replication_group_id = "${var.project_name}-redis-${var.environment}"
+  description          = "Redis cluster for ${var.project_name}"
 
   engine               = "redis"
   engine_version       = var.redis_engine_version
@@ -207,7 +207,7 @@ resource "aws_elasticache_replication_group" "main" {
   transit_encryption_enabled = var.redis_encryption_in_transit
 
   automatic_failover_enabled = var.redis_automatic_failover_enabled && var.redis_num_cache_nodes >= 2
-  multi_az_enabled          = var.redis_automatic_failover_enabled && var.redis_num_cache_nodes >= 2
+  multi_az_enabled           = var.redis_automatic_failover_enabled && var.redis_num_cache_nodes >= 2
 
   # Enable hourly snapshots for RPO ≤ 1h (snapshot_retention_limit = 1 means keep 1 snapshot)
   snapshot_retention_limit = var.is_primary_region && var.enable_cross_region_snapshot_replication ? max(var.redis_snapshot_retention_limit, 1) : var.redis_snapshot_retention_limit

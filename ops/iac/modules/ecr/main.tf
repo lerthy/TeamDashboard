@@ -97,8 +97,8 @@ resource "aws_ecr_repository_policy" "api" {
       # Explicitly deny public access
       [
         {
-          Sid    = "DenyPublicAccess"
-          Effect = "Deny"
+          Sid       = "DenyPublicAccess"
+          Effect    = "Deny"
           Principal = "*"
           Action = [
             "ecr:*"

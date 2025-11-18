@@ -101,7 +101,7 @@ data "archive_file" "rds_restore_lambda" {
   output_path = "${path.module}/rds_restore_lambda.zip"
 
   source {
-    content = <<EOF
+    content  = <<EOF
 import boto3
 import os
 import json
@@ -146,13 +146,13 @@ resource "aws_lambda_function" "rds_restore" {
     variables = {
       DB_INSTANCE_IDENTIFIER = "${var.project_name}-db-${var.environment}"
       DB_SUBNET_GROUP_NAME   = aws_db_subnet_group.main.name
-      DB_SECURITY_GROUP_ID  = aws_security_group.rds.id
-      DB_ENGINE             = var.db_engine
-      DB_INSTANCE_CLASS     = var.db_instance_class
-      DB_NAME               = var.db_name
-      DB_USERNAME_SECRET    = var.db_username_secret_name
-      DB_PASSWORD_SECRET    = var.db_password_secret_name
-      PRIMARY_REGION        = var.secondary_region != null ? (var.secondary_region == "eu-north-1" ? "us-east-1" : "us-east-1") : "us-east-1"
+      DB_SECURITY_GROUP_ID   = aws_security_group.rds.id
+      DB_ENGINE              = var.db_engine
+      DB_INSTANCE_CLASS      = var.db_instance_class
+      DB_NAME                = var.db_name
+      DB_USERNAME_SECRET     = var.db_username_secret_name
+      DB_PASSWORD_SECRET     = var.db_password_secret_name
+      PRIMARY_REGION         = var.secondary_region != null ? (var.secondary_region == "eu-north-1" ? "us-east-1" : "us-east-1") : "us-east-1"
     }
   }
 

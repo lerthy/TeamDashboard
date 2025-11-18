@@ -81,10 +81,10 @@ variable "waf_scope" {
 variable "waf_managed_rule_groups" {
   description = "List of managed rule group configurations for WAF"
   type = list(object({
-    name            = string
-    vendor_name     = optional(string, "AWS")
-    priority        = optional(number)
-    excluded_rules  = optional(list(string), [])
+    name           = string
+    vendor_name    = optional(string, "AWS")
+    priority       = optional(number)
+    excluded_rules = optional(list(string), [])
   }))
   default = []
 }
@@ -122,10 +122,10 @@ variable "waf_enable_unix_rules" {
 variable "waf_custom_rules" {
   description = "List of custom rule configurations for WAF"
   type = list(object({
-    name            = string
-    priority        = number
-    statement       = any
-    action          = string
+    name      = string
+    priority  = number
+    statement = any
+    action    = string
     visibility_config = object({
       cloudwatch_metrics_enabled = bool
       metric_name                = string
@@ -236,6 +236,12 @@ variable "cloudfront_compress" {
   description = "Whether to compress content in CloudFront"
   type        = bool
   default     = true
+}
+
+variable "cloudfront_s3_bucket_name" {
+  description = "S3 bucket name for frontend static assets (optional - if not provided, only ALB origin will be used)"
+  type        = string
+  default     = null
 }
 
 # Failover routing variables

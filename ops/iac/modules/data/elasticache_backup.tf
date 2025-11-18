@@ -52,6 +52,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "elasticache_snapshots" {
     id     = "delete-old-snapshots"
     status = "Enabled"
 
+    filter {
+      prefix = ""
+    }
+
     expiration {
       days = 7
     }

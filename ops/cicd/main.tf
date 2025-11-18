@@ -17,10 +17,10 @@ resource "aws_codepipeline" "infra_pipeline" {
 
     action {
       name             = "Source"
-      category        = "Source"
+      category         = "Source"
       owner            = "AWS"
-      provider        = "CodeStarSourceConnection"
-      version         = "1"
+      provider         = "CodeStarSourceConnection"
+      version          = "1"
       output_artifacts = ["source_output"]
 
       configuration = {
@@ -72,13 +72,13 @@ resource "aws_codepipeline" "infra_pipeline" {
     name = "PlanStaging"
 
     action {
-      name            = "TerraformPlanStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source_output"]
+      name             = "TerraformPlanStaging"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      input_artifacts  = ["source_output"]
       output_artifacts = ["plan_staging_output"]
-      version         = "1"
+      version          = "1"
 
       configuration = {
         ProjectName = aws_codebuild_project.terraform_plan_staging.name
@@ -91,13 +91,13 @@ resource "aws_codepipeline" "infra_pipeline" {
     name = "DeployToStaging"
 
     action {
-      name            = "TerraformApplyStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source_output", "plan_staging_output"]
+      name             = "TerraformApplyStaging"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      input_artifacts  = ["source_output", "plan_staging_output"]
       output_artifacts = ["deploy_staging_output"]
-      version         = "1"
+      version          = "1"
 
       configuration = {
         ProjectName = aws_codebuild_project.terraform_apply_staging.name
@@ -201,13 +201,13 @@ resource "aws_codepipeline" "frontend_pipeline" {
     name = "TerraformPlanStaging"
 
     action {
-      name            = "TerraformPlanStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source_output"]
+      name             = "TerraformPlanStaging"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      input_artifacts  = ["source_output"]
       output_artifacts = ["terraform_plan_staging_output"]
-      version         = "1"
+      version          = "1"
 
       configuration = {
         ProjectName = aws_codebuild_project.frontend_terraform_plan_staging.name
@@ -220,13 +220,13 @@ resource "aws_codepipeline" "frontend_pipeline" {
     name = "DeployToStaging"
 
     action {
-      name            = "DeployStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source_output", "build_output"]
+      name             = "DeployStaging"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      input_artifacts  = ["source_output", "build_output"]
       output_artifacts = ["deploy_staging_output"]
-      version         = "1"
+      version          = "1"
 
       configuration = {
         ProjectName = aws_codebuild_project.frontend_deploy_staging.name
@@ -330,13 +330,13 @@ resource "aws_codepipeline" "backend_pipeline" {
     name = "DeployToStaging"
 
     action {
-      name            = "DeployStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source_output"]
+      name             = "DeployStaging"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      input_artifacts  = ["source_output"]
       output_artifacts = ["deploy_staging_output"]
-      version         = "1"
+      version          = "1"
 
       configuration = {
         ProjectName = aws_codebuild_project.backend_deploy_staging.name
@@ -479,7 +479,7 @@ data "archive_file" "lambda_notifier" {
   type        = "zip"
   output_path = "${path.module}/lambda_notifier.zip"
   source {
-    content = <<-PYTHON
+    content  = <<-PYTHON
 import json
 import boto3
 import os

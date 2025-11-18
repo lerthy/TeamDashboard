@@ -189,6 +189,13 @@ resource "aws_ecs_task_definition" "api" {
         }
       }
 
+      environment = var.cors_origin != null ? [
+        {
+          name  = "CORS_ORIGIN"
+          value = var.cors_origin
+        }
+      ] : []
+
       healthCheck = {
         command = [
           "CMD-SHELL",

@@ -34,8 +34,9 @@ variable "health_check_path_api" {
 }
 
 variable "ecs_security_group_id" {
-  description = "ECS security group ID for ALB outbound rules"
+  description = "ECS security group ID for ALB outbound rules (optional, not currently used)"
   type        = string
+  default     = null
 }
 
 variable "project_name" {

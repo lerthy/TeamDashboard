@@ -402,10 +402,10 @@ variable "edge_waf_scope" {
 variable "edge_waf_managed_rule_groups" {
   description = "List of managed rule group configurations for WAF"
   type = list(object({
-    name            = string
-    vendor_name     = optional(string, "AWS")
-    priority        = optional(number)
-    excluded_rules  = optional(list(string), [])
+    name           = string
+    vendor_name    = optional(string, "AWS")
+    priority       = optional(number)
+    excluded_rules = optional(list(string), [])
   }))
   default = []
 }
@@ -443,10 +443,10 @@ variable "edge_waf_enable_unix_rules" {
 variable "edge_waf_custom_rules" {
   description = "List of custom rule configurations for WAF"
   type = list(object({
-    name            = string
-    priority        = number
-    statement       = any
-    action          = string
+    name      = string
+    priority  = number
+    statement = any
+    action    = string
     visibility_config = object({
       cloudwatch_metrics_enabled = bool
       metric_name                = string
@@ -563,6 +563,12 @@ variable "edge_cloudfront_compress" {
   description = "Whether to compress content in CloudFront"
   type        = bool
   default     = true
+}
+
+variable "edge_cloudfront_s3_bucket_name" {
+  description = "S3 bucket name for frontend static assets (optional - if not provided, only ALB origin will be used)"
+  type        = string
+  default     = null
 }
 
 variable "edge_cloudfront_aliases" {

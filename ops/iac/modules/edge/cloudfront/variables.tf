@@ -3,8 +3,14 @@
 # ============================================================================
 
 variable "alb_domain_name" {
-  description = "ALB domain name to use as the origin"
+  description = "ALB domain name to use as the origin for API requests"
   type        = string
+}
+
+variable "s3_bucket_name" {
+  description = "S3 bucket name for frontend static assets (optional - if not provided, only ALB origin will be used)"
+  type        = string
+  default     = null
 }
 
 variable "waf_web_acl_arn" {

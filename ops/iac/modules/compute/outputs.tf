@@ -28,11 +28,8 @@ output "api_task_definition_arn" {
 }
 
 # Target groups are now in ALB module
-# This output is kept for backward compatibility but returns null
-output "api_target_group_arn" {
-  description = "ARN of the API target group (deprecated - use ALB module output)"
-  value       = var.api_target_group_arn
-}
+# Removed api_target_group_arn output to break circular dependency
+# Use module.alb.api_target_group_arn directly instead
 
 output "ecs_security_group_id" {
   description = "ID of the ECS security group (for ALB integration)"

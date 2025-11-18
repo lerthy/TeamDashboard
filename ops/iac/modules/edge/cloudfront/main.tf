@@ -11,10 +11,18 @@ data "aws_s3_bucket" "existing_logs" {
   bucket = var.log_bucket_name
 }
 
+# Data source for S3 bucket for frontend
+data "aws_s3_bucket" "frontend" {
+  count  = var.s3_bucket_name != null && var.s3_bucket_name != "" ? 1 : 0
+  bucket = var.s3_bucket_name
+}
+
 # Local to determine which bucket to use
 locals {
-  log_bucket_id = var.enable_logging && var.log_bucket_name != null && var.log_bucket_name != "" ? data.aws_s3_bucket.existing_logs[0].id : null
-  log_bucket_arn = var.enable_logging && var.log_bucket_name != null && var.log_bucket_name != "" ? data.aws_s3_bucket.existing_logs[0].arn : null
+  log_bucket_id                        = var.enable_logging && var.log_bucket_name != null && var.log_bucket_name != "" ? data.aws_s3_bucket.existing_logs[0].id : null
+  log_bucket_arn                       = var.enable_logging && var.log_bucket_name != null && var.log_bucket_name != "" ? data.aws_s3_bucket.existing_logs[0].arn : null
+  frontend_bucket_id                   = var.s3_bucket_name != null && var.s3_bucket_name != "" ? data.aws_s3_bucket.frontend[0].id : null
+  frontend_bucket_regional_domain_name = var.s3_bucket_name != null && var.s3_bucket_name != "" ? data.aws_s3_bucket.frontend[0].bucket_regional_domain_name : null
 }
 
 # S3 Bucket Policy for CloudFront Logging
@@ -58,6 +66,60 @@ resource "aws_s3_bucket_policy" "cloudfront_logs" {
   })
 }
 
+# Origin Access Control for S3
+resource "aws_cloudfront_origin_access_control" "s3" {
+  count                             = var.s3_bucket_name != null && var.s3_bucket_name != "" ? 1 : 0
+  name                              = "${var.project_name}-${var.environment}-s3-oac"
+  description                       = "OAC for ${var.project_name} frontend S3 bucket"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+# S3 Bucket Policy to allow CloudFront access
+resource "aws_s3_bucket_policy" "frontend" {
+  count  = var.s3_bucket_name != null && var.s3_bucket_name != "" ? 1 : 0
+  bucket = local.frontend_bucket_id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowCloudFrontServicePrincipalGetObject"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action   = "s3:GetObject"
+        Resource = "${data.aws_s3_bucket.frontend[0].arn}/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.main.arn
+          }
+        }
+      },
+      {
+        Sid    = "AllowCloudFrontServicePrincipalListBucket"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action   = "s3:ListBucket"
+        Resource = data.aws_s3_bucket.frontend[0].arn
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.main.arn
+          }
+        }
+      }
+    ]
+  })
+
+  depends_on = [
+    aws_cloudfront_distribution.main
+  ]
+}
+
 # CloudFront Distribution
 resource "aws_cloudfront_distribution" "main" {
   enabled             = var.enabled
@@ -73,7 +135,17 @@ resource "aws_cloudfront_distribution" "main" {
   # WAF WebACL association
   web_acl_id = var.waf_web_acl_arn
 
-  # Custom origin (ALB)
+  # S3 Origin for frontend (if S3 bucket is provided)
+  dynamic "origin" {
+    for_each = var.s3_bucket_name != null && var.s3_bucket_name != "" ? [1] : []
+    content {
+      domain_name              = local.frontend_bucket_regional_domain_name
+      origin_id                = "${var.project_name}-s3-origin"
+      origin_access_control_id = aws_cloudfront_origin_access_control.s3[0].id
+    }
+  }
+
+  # ALB Origin for API
   origin {
     domain_name = var.alb_domain_name
     origin_id   = "${var.project_name}-alb-origin"
@@ -81,15 +153,47 @@ resource "aws_cloudfront_distribution" "main" {
     custom_origin_config {
       http_port                = 80
       https_port               = 443
-      origin_protocol_policy   = "https-only"
+      origin_protocol_policy   = "http-only" # Use HTTP since ALB doesn't have HTTPS listener
       origin_ssl_protocols     = ["TLSv1.2"]
       origin_read_timeout      = 60
       origin_keepalive_timeout = 5
     }
   }
 
-  # Default cache behavior
+  # Default cache behavior - S3 for frontend (if S3 bucket provided), otherwise ALB
   default_cache_behavior {
+    allowed_methods  = var.allowed_methods
+    cached_methods   = var.cached_methods
+    target_origin_id = var.s3_bucket_name != null && var.s3_bucket_name != "" ? "${var.project_name}-s3-origin" : "${var.project_name}-alb-origin"
+    compress         = var.compress
+
+    viewer_protocol_policy = var.viewer_protocol_policy
+
+    # For S3 origin, use managed cache policy (cache_policy_id and forwarded_values are mutually exclusive)
+    cache_policy_id = var.s3_bucket_name != null && var.s3_bucket_name != "" ? "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" : null # Managed-CachingOptimized
+
+    # For ALB origin, use forwarded_values (only if not using cache_policy_id)
+    # Note: forwarded_values block must be omitted when cache_policy_id is set
+    dynamic "forwarded_values" {
+      for_each = var.s3_bucket_name != null && var.s3_bucket_name != "" ? [] : [1]
+      content {
+        query_string = true
+        headers      = ["Host", "CloudFront-Forwarded-Proto", "X-Forwarded-For", "X-Forwarded-Host"]
+
+        cookies {
+          forward = "all"
+        }
+      }
+    }
+
+    min_ttl     = var.min_ttl
+    default_ttl = var.default_ttl
+    max_ttl     = var.max_ttl
+  }
+
+  # Cache behavior for /api/* - route to ALB
+  ordered_cache_behavior {
+    path_pattern     = "/api/*"
     allowed_methods  = var.allowed_methods
     cached_methods   = var.cached_methods
     target_origin_id = "${var.project_name}-alb-origin"
@@ -106,9 +210,9 @@ resource "aws_cloudfront_distribution" "main" {
       }
     }
 
-    min_ttl     = var.min_ttl
-    default_ttl = var.default_ttl
-    max_ttl     = var.max_ttl
+    min_ttl     = 0
+    default_ttl = 0
+    max_ttl     = 0
   }
 
   # Viewer certificate (ACM)
@@ -123,6 +227,22 @@ resource "aws_cloudfront_distribution" "main" {
     geo_restriction {
       restriction_type = "none"
     }
+  }
+
+  # Custom error responses for SPA routing
+  # Return index.html for 403 and 404 errors so React Router can handle routing
+  custom_error_response {
+    error_code            = 403
+    response_code         = 200
+    response_page_path    = "/index.html"
+    error_caching_min_ttl = 300
+  }
+
+  custom_error_response {
+    error_code            = 404
+    response_code         = 200
+    response_page_path    = "/index.html"
+    error_caching_min_ttl = 300
   }
 
   # Access logging (optional)

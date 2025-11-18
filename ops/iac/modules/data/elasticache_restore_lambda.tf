@@ -100,7 +100,7 @@ data "archive_file" "elasticache_restore_lambda" {
   output_path = "${path.module}/elasticache_restore_lambda.zip"
 
   source {
-    content = <<EOF
+    content  = <<EOF
 import boto3
 import os
 import json
@@ -145,12 +145,12 @@ resource "aws_lambda_function" "elasticache_restore" {
     variables = {
       REPLICATION_GROUP_ID = "${var.project_name}-redis-${var.environment}"
       SUBNET_GROUP_NAME    = aws_elasticache_subnet_group.main.name
-      SECURITY_GROUP_ID   = aws_security_group.elasticache.id
-      NODE_TYPE           = var.redis_node_type
-      NUM_CACHE_NODES     = var.redis_num_cache_nodes
-      ENGINE_VERSION      = var.redis_engine_version
-      SNAPSHOT_BUCKET     = aws_s3_bucket.elasticache_snapshots[0].bucket
-      PRIMARY_REGION      = var.secondary_region != null ? (var.secondary_region == "eu-north-1" ? "us-east-1" : "us-east-1") : "us-east-1"
+      SECURITY_GROUP_ID    = aws_security_group.elasticache.id
+      NODE_TYPE            = var.redis_node_type
+      NUM_CACHE_NODES      = var.redis_num_cache_nodes
+      ENGINE_VERSION       = var.redis_engine_version
+      SNAPSHOT_BUCKET      = aws_s3_bucket.elasticache_snapshots[0].bucket
+      PRIMARY_REGION       = var.secondary_region != null ? (var.secondary_region == "eu-north-1" ? "us-east-1" : "us-east-1") : "us-east-1"
     }
   }
 
