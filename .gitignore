@@ -32,6 +32,7 @@ build/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+!ops/iac/terraform.tfvars
 crash.log
 crash.*.log
 override.tf

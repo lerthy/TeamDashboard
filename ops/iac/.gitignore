@@ -5,6 +5,7 @@
 *.tfstate.*
 *.tfvars
 !terraform.tfvars.example
+!terraform.tfvars
 *.tfplan
 tfplan
 backend-config.hcl
