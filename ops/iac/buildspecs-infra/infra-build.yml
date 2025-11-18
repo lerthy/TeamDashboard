@@ -2,36 +2,19 @@ version: 0.2
 phases:
   pre_build:
     commands:
-      - echo "Installing Terraform and security tools..."
       - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - mv terraform /usr/local/bin/
-      - terraform version
-      - echo "Installing Checkov..."
-      - pip3 install checkov --quiet
-      - echo "Installing TFLint..."
+      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
       - wget -q https://github.com/terraform-linters/tflint/releases/latest/download/tflint_linux_amd64.zip
-      - unzip -q tflint_linux_amd64.zip
-      - mv tflint /usr/local/bin/
-      - rm -f tflint_linux_amd64.zip terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - tflint --version
+      - unzip -q tflint_linux_amd64.zip && mv tflint /usr/local/bin/ && rm -f tflint_linux_amd64.zip terraform_${TERRAFORM_VERSION}_linux_amd64.zip
+      - pip3 install checkov --quiet
   build:
     commands:
-      - echo "Running Terraform init..."
       - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
-      - echo "Running security scan with Checkov..."
       - checkov -d . --framework terraform --quiet || true
-      - echo "Running TFLint..."
-      - tflint --init
-      - tflint . || true
-      - echo "Running Terraform validate..."
+      - tflint --init && tflint . || true
       - terraform validate
-  post_build:
-    commands:
-      - echo "Build completed successfully"
 artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
-

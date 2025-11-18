@@ -173,3 +173,13 @@ alb_name                  = "team-project-dashboard-alb"
 alb_api_target_port       = 5002
 alb_health_check_path_api = "/health"
 
+
+# ============================================================================
+# Application Configuration
+# ============================================================================
+
+# JWT Secret for API authentication
+# WARNING: Change this to a strong random secret in production!
+# Generate a secure secret with: openssl rand -base64 32
+jwt_secret = "your-jwt-secret-here"  # ← CHANGE THIS! Use a strong random secret
+

@@ -2,18 +2,10 @@ version: 0.2
 phases:
   build:
     commands:
-      - echo "Deploying to ECS staging..."
-      - echo "Forcing new deployment of ECS service..."
       - aws ecs update-service --cluster ${ECS_CLUSTER} --service ${ECS_SERVICE} --force-new-deployment --region ${AWS_DEFAULT_REGION}
-      - echo "Waiting for service to stabilize..."
       - aws ecs wait services-stable --cluster ${ECS_CLUSTER} --services ${ECS_SERVICE} --region ${AWS_DEFAULT_REGION} || true
-      - echo "Creating deployment artifact..."
       - echo "{\"deployment\":\"completed\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > deployment-status.json
-  post_build:
-    commands:
-      - echo "Deployment completed"
 artifacts:
   files:
     - deployment-status.json
   name: backend-deploy-artifacts
-

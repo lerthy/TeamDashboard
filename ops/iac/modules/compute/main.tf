@@ -295,19 +295,11 @@ resource "time_sleep" "task_definition_available" {
 
 # Null resource to trigger task definition recreation when container_definitions change
 # This ensures Terraform properly handles container definition updates even if previous revisions were deleted
+# Using task definition ARN as trigger to avoid sensitive value issues with container_definitions
 resource "null_resource" "task_definition_trigger" {
   triggers = {
-    container_definitions = sha256(jsonencode([
-      for container in jsondecode(aws_ecs_task_definition.api.container_definitions) : {
-        name             = container.name
-        image            = container.image
-        environment      = join(",", [for e in container.environment : jsonencode(e)])
-        secrets          = join(",", [for s in container.secrets : jsonencode(s)])
-        portMappings     = jsonencode(container.portMappings)
-        logConfiguration = jsonencode(container.logConfiguration)
-        healthCheck      = jsonencode(container.healthCheck)
-      }
-    ]))
+    task_definition_arn = aws_ecs_task_definition.api.arn
+    task_definition_revision = aws_ecs_task_definition.api.revision
   }
 }
 
@@ -323,6 +315,7 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
+  # Using full ARN ensures Terraform properly references the task definition with revision number
   task_definition = aws_ecs_task_definition.api.arn
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"

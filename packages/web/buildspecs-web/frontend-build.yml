@@ -2,47 +2,17 @@ version: 0.2
 phases:
   pre_build:
     commands:
-      - echo "Installing Node.js ${NODE_VERSION}..."
-      - |
-        # Remove existing Node.js if version doesn't match
-        if command -v node &> /dev/null; then
-          INSTALLED_VERSION=$(node --version | cut -d'v' -f2 | cut -d'.' -f1)
-          if [ "$INSTALLED_VERSION" != "${NODE_VERSION}" ]; then
-            echo "Node.js version mismatch (found v${INSTALLED_VERSION}, need v${NODE_VERSION}), removing old version..."
-            apt-get remove -y nodejs npm || true
-            apt-get autoremove -y || true
-          fi
-        fi
-        # Install Node.js ${NODE_VERSION}
-        curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - || exit 1
-        apt-get update -y
-        apt-get install -y nodejs || exit 1
-        # Verify installation
-        node --version
-        npm --version
+      - curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash -
+      - apt-get update -y && apt-get install -y nodejs
   build:
     commands:
-      - |
-        echo "Building frontend..."
-        cd packages/web
-        npm ci
-        npm run build
-        echo "Build completed"
-        # Copy dist to root for artifacts
-        cd ../..
-        mkdir -p dist
-        cp -r packages/web/dist/* dist/ || (echo "Warning: Failed to copy dist files" && ls -la packages/web/ || true)
-        # Include the deploy buildspec in the artifact so deploy CodeBuild can run
-        # even when it only receives the build artifact.
-        if [ -f packages/web/buildspecs-web/frontend-deploy-staging.yml ]; then
-          mkdir -p dist/buildspecs-web
-          cp packages/web/buildspecs-web/frontend-deploy-staging.yml dist/frontend-deploy-staging.yml || true
-        else
-          echo "Warning: deploy buildspec not found at packages/web/buildspecs-web/frontend-deploy-staging.yml"
-        fi
+      - cd packages/web
+      - npm ci
+      - npm run build
+      - cd ../..
+      - mkdir -p dist && cp -r packages/web/dist/* dist/
 artifacts:
   files:
     - '**/*'
   base-directory: dist
   name: frontend-build-artifacts
-

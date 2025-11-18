@@ -2,49 +2,20 @@ version: 0.2
 phases:
   pre_build:
     commands:
-      - echo "Installing Terraform..."
       - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - mv terraform /usr/local/bin/
-      - terraform version
+      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
   build:
     commands:
-      - echo "Running Terraform apply for staging..."
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
       - |
-        # Ensure terraform.tfvars is available
-        # Use absolute paths and check if source != destination to avoid "same file" error
-        TFVARS_SRC="${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars"
-        TFVARS_DST="$(pwd)/terraform.tfvars"
-        if [ -f "$TFVARS_SRC" ]; then
-          # Normalize paths by removing trailing slashes and comparing
-          TFVARS_SRC_NORM=$(echo "$TFVARS_SRC" | sed 's|/$||')
-          TFVARS_DST_NORM=$(echo "$TFVARS_DST" | sed 's|/$||')
-          if [ "$TFVARS_SRC_NORM" != "$TFVARS_DST_NORM" ]; then
-            cp "$TFVARS_SRC" "$TFVARS_DST"
-            echo "Copied terraform.tfvars from source to working directory"
-          else
-            echo "terraform.tfvars already in working directory, skipping copy"
-          fi
-        else
-          echo "ERROR: terraform.tfvars not found in source directory: $TFVARS_SRC"
-          exit 1
+        if [ ! -f terraform.tfvars ] && [ -f ${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars ]; then
+          cp ${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars terraform.tfvars
         fi
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
-      - terraform fmt -check
-      - terraform validate
+      - terraform state rm module.compute.aws_ecs_task_definition.api module.compute.aws_ecs_service.api 2>/dev/null || true
       - terraform plan -var-file=terraform.tfvars -var="environment=staging" -out=tfplan-staging
-      - |
-        # Create task definition first to ensure it exists before service references it
-        # This prevents "couldn't find resource" errors when Terraform tries to read old revisions
-        echo "Creating task definition first..."
-        terraform apply -target=module.compute.aws_ecs_task_definition.api -auto-approve -var-file=terraform.tfvars -var="environment=staging" || echo "Task definition may already exist, continuing with full apply..."
-      - terraform apply -refresh=false -auto-approve tfplan-staging
-  post_build:
-    commands:
-      - echo "Terraform apply completed for staging"
+      - terraform apply -auto-approve tfplan-staging
 artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
-

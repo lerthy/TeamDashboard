@@ -2,52 +2,22 @@ version: 0.2
 phases:
   pre_build:
     commands:
-      - echo "Installing Terraform..."
       - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip
-      - mv terraform /usr/local/bin/
-      - terraform version
+      - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
   build:
     commands:
-      - echo "Running Terraform plan for staging..."
       - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - |
-        # Remove task definition and service from state BEFORE creating plan
-        # This prevents Terraform from trying to delete old revisions during apply
-        # ECS task definitions are immutable - Terraform will create a new revision
-        # Old revisions can remain in AWS without issues
-        # The ECS service will automatically use the latest revision created by Terraform
-        # We remove the service too because it may reference the old task definition ARN in state
-        if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
-          echo "Removing task definition from state to prevent stale revision issues..."
-          terraform state rm module.compute.aws_ecs_task_definition.api || true
-          echo "Task definition removed from state. Terraform will create a new revision during apply."
-        else
-          echo "No task definition found in state. Terraform will create a new one."
-        fi
-        if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_service.api"; then
-          echo "Removing ECS service from state (it may reference old task definition ARN)..."
-          terraform state rm module.compute.aws_ecs_service.api || true
-          echo "ECS service removed from state. Terraform will recreate it with the new task definition."
-        else
-          echo "No ECS service found in state. Terraform will create a new one."
-        fi
+        terraform state rm module.compute.aws_ecs_task_definition.api module.compute.aws_ecs_service.api 2>/dev/null || true
       - |
         if [ -f terraform.tfvars ]; then
-          echo "Using terraform.tfvars file..."
-          # -refresh=false prevents Terraform from reading old task definition revisions from AWS
           terraform plan -refresh=false -out=tfplan-staging -var-file=terraform.tfvars -var="environment=staging"
         else
-          echo "ERROR: terraform.tfvars not found. Please ensure terraform.tfvars exists in ${TERRAFORM_WORKING_DIR}"
-          echo "You can create it from terraform.tfvars.example or provide variables via environment variables"
+          echo "ERROR: terraform.tfvars not found in ${TERRAFORM_WORKING_DIR}"
           exit 1
         fi
-  post_build:
-    commands:
-      - echo "Terraform plan completed"
 artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
-
