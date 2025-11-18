@@ -22,6 +22,19 @@ phases:
           cp "${CODEBUILD_SRC_DIR_plan_staging_output}/tfplan-staging" tfplan-staging
         fi
       - |
+        # Remove task definition from state BEFORE applying plan
+        # This prevents Terraform from trying to delete old revisions during apply
+        # Even if the plan was created with the task definition in state, removing it here
+        # prevents Terraform from trying to read/delete a non-existent revision
+        # Since we use -refresh=false, this won't make the plan stale
+        if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
+          echo "Removing task definition from state before apply to prevent stale revision issues..."
+          terraform state rm module.compute.aws_ecs_task_definition.api || true
+          echo "Task definition removed from state. Terraform will create a new revision during apply."
+        else
+          echo "No task definition found in state. Terraform will create a new one."
+        fi
+      - |
         if [ -f terraform.tfvars ]; then
           if [ -f tfplan-staging ]; then
             terraform apply -refresh=false -auto-approve -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
