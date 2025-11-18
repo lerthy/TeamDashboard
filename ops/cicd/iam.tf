@@ -349,7 +349,8 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "ecr:ListRepositories",
           "ecr:DescribeImages",
           "ecr:GetAuthorizationToken",
-          "ecr:ListTagsForResource"
+          "ecr:ListTagsForResource",
+          "ecr:GetLifecyclePolicy"
         ]
         Resource = "*"
       },
@@ -367,7 +368,8 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "ec2:DescribeNetworkAcls",
           "ec2:DescribeVpcEndpoints",
           "ec2:DescribeAvailabilityZones",
-          "ec2:DescribeAccountAttributes"
+          "ec2:DescribeAccountAttributes",
+          "ec2:DescribeAddresses"
         ]
         Resource = "*"
       },
@@ -409,6 +411,16 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
             "aws:ResourceTag/Project" = var.project_tag_name
           }
         }
+      },
+      # Application Auto Scaling read permissions (required for Terraform to check existing scalable targets)
+      {
+        Effect = "Allow"
+        Action = [
+          "application-autoscaling:DescribeScalableTargets",
+          "application-autoscaling:DescribeScalingPolicies",
+          "application-autoscaling:DescribeScheduledActions"
+        ]
+        Resource = "*"
       },
       # RDS permissions - scoped to project resources
       {

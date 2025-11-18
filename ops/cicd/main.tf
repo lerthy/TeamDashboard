@@ -372,7 +372,7 @@ resource "aws_codepipeline" "backend_pipeline" {
       category        = "Build"
       owner           = "AWS"
       provider        = "CodeBuild"
-      input_artifacts = ["deploy_staging_output"]
+      input_artifacts = ["source_output"]
       version         = "1"
 
       configuration = {
