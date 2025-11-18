@@ -13,7 +13,7 @@ The system consists of four main services:
 
 ## Quick Start
 
-### Using Docker Compose (Recommended)
+### Using Docker Compose (Recommended)//
 
 1. Clone the repository:
    ```bash
