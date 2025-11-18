@@ -9,8 +9,6 @@ phases:
       - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - |
-        terraform state rm module.compute.aws_ecs_task_definition.api module.compute.aws_ecs_service.api 2>/dev/null || true
-      - |
         if [ -f terraform.tfvars ]; then
           terraform plan -refresh=false -out=tfplan-staging -var-file=terraform.tfvars -var="environment=staging"
         else
