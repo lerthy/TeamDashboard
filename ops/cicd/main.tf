@@ -218,8 +218,8 @@ resource "aws_codepipeline" "frontend_pipeline" {
       version          = "1"
 
       configuration = {
-        ProjectName = aws_codebuild_project.frontend_deploy_staging.name
-        
+        ProjectName   = aws_codebuild_project.frontend_deploy_staging.name
+        PrimarySource = "build_output"
       }
     }
   }

@@ -10,8 +10,6 @@ phases:
   build:
     commands:
       - echo "Running Terraform apply for staging..."
-      - echo "Primary source directory: ${CODEBUILD_SRC_DIR}"
-      - echo "Plan artifact directory: ${CODEBUILD_SRC_DIR_plan_staging_output}"
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
       - |
@@ -42,3 +40,4 @@ artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
+
