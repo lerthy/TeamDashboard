@@ -169,6 +169,8 @@ resource "aws_ecs_task_definition" "api" {
 
   lifecycle {
     create_before_destroy = true
+    # Ignore changes to revision to prevent errors when state references non-existent revisions
+    ignore_changes = [revision]
   }
 
   container_definitions = jsonencode([
