@@ -166,7 +166,8 @@ resource "aws_iam_role_policy" "codebuild_policy" {
         Action = [
           "s3:GetObject",
           "s3:GetObjectVersion",
-          "s3:PutObject"
+          "s3:PutObject",
+          "s3:ListBucket"
         ]
         Resource = [
           aws_s3_bucket.pipeline_artifacts.arn,
@@ -412,12 +413,13 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "arn:aws:s3:::${var.terraform_state_bucket}/*"
         ]
       },
-      # S3 permissions for pipeline artifacts bucket (required for CodeBuild to read artifacts)
+      # S3 permissions for pipeline artifacts bucket (required for CodeBuild to read and write artifacts)
       {
         Effect = "Allow"
         Action = [
           "s3:GetObject",
           "s3:GetObjectVersion",
+          "s3:PutObject",
           "s3:ListBucket"
         ]
         Resource = [
@@ -575,6 +577,16 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
             "aws:ResourceTag/Project" = var.project_tag_name
           }
         }
+      },
+      # DynamoDB permissions for Terraform state lock table
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:DeleteItem"
+        ]
+        Resource = "arn:aws:dynamodb:${var.aws_region}:*:table/${var.terraform_state_lock_table}"
       }
     ]
   })

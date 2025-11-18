@@ -59,7 +59,7 @@ resource "aws_codepipeline" "infra_pipeline" {
       category        = "Build"
       owner           = "AWS"
       provider        = "CodeBuild"
-      input_artifacts = ["build_output"]
+      input_artifacts = ["source_output"]
       output_artifacts = ["plan_staging_output"]
       version         = "1"
 
@@ -78,7 +78,7 @@ resource "aws_codepipeline" "infra_pipeline" {
       category        = "Build"
       owner           = "AWS"
       provider        = "CodeBuild"
-      input_artifacts = ["plan_staging_output"]
+      input_artifacts = ["source_output", "plan_staging_output"]
       output_artifacts = ["deploy_staging_output"]
       version         = "1"
 
