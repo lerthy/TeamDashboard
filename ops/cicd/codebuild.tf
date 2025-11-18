@@ -105,7 +105,7 @@ resource "aws_codebuild_project" "terraform_plan_staging" {
 # CodeBuild project for Terraform Apply (Staging)
 resource "aws_codebuild_project" "terraform_apply_staging" {
   name          = "${var.project_name}-terraform-apply-staging"
-  description   = "Terraform apply for staging environment"
+  description   = "Terraform apply for staging environment - Primary source: source_output artifact"
   build_timeout = 60
   service_role  = aws_iam_role.terraform_execution_role.arn
 

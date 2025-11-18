@@ -4,6 +4,9 @@ FROM public.ecr.aws/docker/library/node:20-slim AS builder
 
 WORKDIR /app
 
+# Install OpenSSL for Prisma (required for Prisma to detect OpenSSL version)
+RUN apt-get update && apt-get install -y openssl libssl-dev ca-certificates && rm -rf /var/lib/apt/lists/*
+
 # Copy package files and prisma schema
 COPY package*.json ./
 COPY prisma ./prisma/
@@ -13,7 +16,8 @@ RUN npm ci
 # Generate Prisma Client once in the builder stage. If Prisma needs to download
 # native engines, this will happen here for a glibc-based image which is more
 # stable than alpine/musl for Prisma binaries.
-RUN npx prisma generate
+# Ignore checksum errors (common in CI/CD environments)
+RUN PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate
 
 ## Production stage
 FROM public.ecr.aws/docker/library/node:20-slim

@@ -10,18 +10,19 @@ phases:
   build:
     commands:
       - echo "Running Terraform apply for staging..."
-      - echo "Primary source directory: ${CODEBUILD_SRC_DIR}"
-      - echo "Plan artifact directory: ${CODEBUILD_SRC_DIR_plan_staging_output}"
+      - echo "Source directory: ${CODEBUILD_SRC_DIR}"
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
       - |
-        # Copy plan file from plan_staging_output artifact if it exists
-        if [ -f "${CODEBUILD_SRC_DIR_plan_staging_output}/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
-          echo "Copying plan file from plan_staging_output artifact..."
-          cp "${CODEBUILD_SRC_DIR_plan_staging_output}/${TERRAFORM_WORKING_DIR}/tfplan-staging" tfplan-staging
-        elif [ -f "${CODEBUILD_SRC_DIR_plan_staging_output}/tfplan-staging" ]; then
-          echo "Copying plan file from plan_staging_output artifact (root level)..."
-          cp "${CODEBUILD_SRC_DIR_plan_staging_output}/tfplan-staging" tfplan-staging
+        # Find plan file in current directory structure
+        if [ -f "${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
+          echo "Plan file found in working directory"
+        elif [ -f "${CODEBUILD_SRC_DIR}/tfplan-staging" ]; then
+          echo "Plan file found in root, copying to working directory..."
+          cp "${CODEBUILD_SRC_DIR}/tfplan-staging" tfplan-staging
+        else
+          echo "ERROR: tfplan-staging not found. Plan file should be in the artifact from previous stage."
+          exit 1
         fi
       - |
         if [ -f terraform.tfvars ]; then
