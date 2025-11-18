@@ -281,23 +281,6 @@ resource "aws_ecs_task_definition" "api" {
   )
 }
 
-# Wait for task definition to be fully available before service uses it
-# This prevents Terraform from trying to read the task definition before it's ready
-resource "time_sleep" "task_definition_available" {
-  depends_on = [aws_ecs_task_definition.api]
-  create_duration = "10s"
-}
-
-# Null resource to trigger task definition recreation when container_definitions change
-# This ensures Terraform properly handles container definition updates even if previous revisions were deleted
-# Using task definition ARN as trigger to avoid sensitive value issues with container_definitions
-resource "null_resource" "task_definition_trigger" {
-  triggers = {
-    task_definition_arn = aws_ecs_task_definition.api.arn
-    task_definition_revision = aws_ecs_task_definition.api.revision
-  }
-}
-
 # Data source for current AWS region
 data "aws_region" "current" {}
 
@@ -317,7 +300,6 @@ resource "aws_ecs_service" "api" {
   launch_type     = "FARGATE"
 
   depends_on = [
-    time_sleep.task_definition_available,
     aws_ecs_task_definition.api,
     aws_iam_role_policy_attachment.ecs_task_execution,
     aws_iam_role_policy.ecs_task_execution_secrets,

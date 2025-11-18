@@ -9,6 +9,10 @@
 provider "aws" {
   region = var.aws_region
 
+  # Add retry configuration for ECS operations to handle eventual consistency
+  retry_mode  = "adaptive"
+  max_retries = 10
+
   default_tags {
     tags = {
       Project     = var.project_name
@@ -22,6 +26,10 @@ provider "aws" {
 provider "aws" {
   alias  = "us_east_1"
   region = "us-east-1"
+
+  # Add retry configuration for ECS operations to handle eventual consistency
+  retry_mode  = "adaptive"
+  max_retries = 10
 
   default_tags {
     tags = {
