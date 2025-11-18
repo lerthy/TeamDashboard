@@ -95,12 +95,13 @@ resource "aws_codepipeline" "infra_pipeline" {
       category         = "Build"
       owner            = "AWS"
       provider         = "CodeBuild"
-      input_artifacts  = ["plan_staging_output"]
+      input_artifacts  = ["source_output", "plan_staging_output"]
       output_artifacts = ["deploy_staging_output"]
       version          = "1"
 
       configuration = {
-        ProjectName = aws_codebuild_project.terraform_apply_staging.name
+        ProjectName  = aws_codebuild_project.terraform_apply_staging.name
+        PrimarySource = "source_output"
       }
     }
   }

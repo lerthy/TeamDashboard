@@ -10,8 +10,7 @@ phases:
   build:
     commands:
       - echo "Running Terraform plan for staging..."
-      - echo "Source directory: ${CODEBUILD_SRC_DIR}"
-      - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
+      - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
       - |
         if [ -f terraform.tfvars ]; then
@@ -25,9 +24,8 @@ phases:
   post_build:
     commands:
       - echo "Terraform plan completed"
-      - echo "Plan file location: ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}/tfplan-staging"
 artifacts:
   files:
     - '**/*'
-  base-directory: ${CODEBUILD_SRC_DIR}
+  base-directory: ${TERRAFORM_WORKING_DIR}
 
