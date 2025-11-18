@@ -167,14 +167,18 @@ resource "aws_ecs_task_definition" "api" {
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
 
+  depends_on = [
+    aws_iam_role.ecs_task_execution,
+    aws_iam_role.ecs_task,
+  ]
+
   lifecycle {
     create_before_destroy = true
     # ECS task definitions are immutable - each change creates a new revision
     # The ECS service will automatically use the latest revision created by this resource
-    # Note: replace_triggered_by cannot reference variables, only resources
-    # The -replace flag in the apply step handles forced replacement when needed
-    # ignore_changes prevents Terraform from trying to read old revisions when the resource is replaced
-    ignore_changes = []
+    # ignore_changes = [revision] prevents Terraform from breaking when AWS increments revisions
+    # This ensures Terraform never tries to read a missing revision
+    ignore_changes = [revision]
   }
 
   container_definitions = jsonencode([
@@ -282,6 +286,24 @@ resource "aws_ecs_task_definition" "api" {
       Name = "${var.project_name}-api-task"
     }
   )
+}
+
+# Null resource to trigger task definition recreation when container_definitions change
+# This ensures Terraform properly handles container definition updates even if previous revisions were deleted
+resource "null_resource" "task_definition_trigger" {
+  triggers = {
+    container_definitions = sha256(jsonencode([
+      for container in jsondecode(aws_ecs_task_definition.api.container_definitions) : {
+        name             = container.name
+        image            = container.image
+        environment      = sort(container.environment)
+        secrets          = sort(container.secrets)
+        portMappings     = container.portMappings
+        logConfiguration = container.logConfiguration
+        healthCheck      = container.healthCheck
+      }
+    ]))
+  }
 }
 
 # Data source for current AWS region
