@@ -34,6 +34,11 @@ phases:
       - terraform fmt -check
       - terraform validate
       - terraform plan -var-file=terraform.tfvars -var="environment=staging" -out=tfplan-staging
+      - |
+        # Create task definition first to ensure it exists before service references it
+        # This prevents "couldn't find resource" errors when Terraform tries to read old revisions
+        echo "Creating task definition first..."
+        terraform apply -target=module.compute.aws_ecs_task_definition.api -auto-approve -var-file=terraform.tfvars -var="environment=staging" || echo "Task definition may already exist, continuing with full apply..."
       - terraform apply -refresh=false -auto-approve tfplan-staging
   post_build:
     commands:

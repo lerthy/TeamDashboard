@@ -176,6 +176,7 @@ resource "aws_ecs_task_definition" "api" {
     create_before_destroy = true
     # ECS task definitions are immutable - each change creates a new revision
     # The ECS service will automatically use the latest revision created by this resource
+    # Using time_sleep and explicit depends_on ensures task definition is available before service references it
   }
 
   container_definitions = jsonencode([
@@ -285,6 +286,13 @@ resource "aws_ecs_task_definition" "api" {
   )
 }
 
+# Wait for task definition to be fully available before service uses it
+# This prevents Terraform from trying to read the task definition before it's ready
+resource "time_sleep" "task_definition_available" {
+  depends_on = [aws_ecs_task_definition.api]
+  create_duration = "10s"
+}
+
 # Null resource to trigger task definition recreation when container_definitions change
 # This ensures Terraform properly handles container definition updates even if previous revisions were deleted
 resource "null_resource" "task_definition_trigger" {
@@ -318,6 +326,13 @@ resource "aws_ecs_service" "api" {
   task_definition = aws_ecs_task_definition.api.arn
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
+
+  depends_on = [
+    time_sleep.task_definition_available,
+    aws_ecs_task_definition.api,
+    aws_iam_role_policy_attachment.ecs_task_execution,
+    aws_iam_role_policy.ecs_task_execution_secrets,
+  ]
 
   network_configuration {
     subnets          = var.private_subnets
