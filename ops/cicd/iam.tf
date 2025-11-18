@@ -112,6 +112,13 @@ resource "aws_iam_role_policy" "codepipeline_policy" {
       {
         Effect = "Allow"
         Action = [
+          "lambda:InvokeFunction"
+        ]
+        Resource = aws_lambda_function.pipeline_notifier.arn
+      },
+      {
+        Effect = "Allow"
+        Action = [
           "iam:PassRole"
         ]
         Resource = [
@@ -369,7 +376,8 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "ec2:DescribeVpcEndpoints",
           "ec2:DescribeAvailabilityZones",
           "ec2:DescribeAccountAttributes",
-          "ec2:DescribeAddresses"
+          "ec2:DescribeAddresses",
+          "ec2:DescribeAddressesAttribute"
         ]
         Resource = "*"
       },
@@ -418,7 +426,8 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         Action = [
           "application-autoscaling:DescribeScalableTargets",
           "application-autoscaling:DescribeScalingPolicies",
-          "application-autoscaling:DescribeScheduledActions"
+          "application-autoscaling:DescribeScheduledActions",
+          "application-autoscaling:ListTagsForResource"
         ]
         Resource = "*"
       },
