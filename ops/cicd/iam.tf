@@ -473,7 +473,9 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "cloudfront:GetDistributionConfig",
           "cloudfront:ListTagsForResource",
           "cloudfront:GetInvalidation",
-          "cloudfront:ListInvalidations"
+          "cloudfront:ListInvalidations",
+          "cloudfront:GetOriginAccessControl",
+          "cloudfront:ListOriginAccessControls"
         ]
         Resource = "*"
       },
@@ -507,6 +509,23 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "elasticache:DescribeCacheParameters",
           "elasticache:DescribeSnapshots",
           "elasticache:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+      # RDS read permissions (required for Terraform to check existing DB instances - not scoped to tags for discovery)
+      {
+        Effect = "Allow"
+        Action = [
+          "rds:DescribeDBInstances",
+          "rds:DescribeDBClusters",
+          "rds:DescribeDBSubnetGroups",
+          "rds:DescribeDBParameterGroups",
+          "rds:DescribeDBParameters",
+          "rds:DescribeDBSnapshots",
+          "rds:DescribeDBClusterSnapshots",
+          "rds:ListTagsForResource",
+          "rds:DescribeDBEngineVersions",
+          "rds:DescribeOptionGroups"
         ]
         Resource = "*"
       },
@@ -675,6 +694,19 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           aws_s3_bucket.pipeline_artifacts.arn,
           "${aws_s3_bucket.pipeline_artifacts.arn}/*"
         ]
+      },
+      # S3 read permissions for discovering existing buckets (required for Terraform data sources)
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetBucketLocation",
+          "s3:GetBucketVersioning",
+          "s3:ListBucket",
+          "s3:GetBucketAcl",
+          "s3:GetBucketPolicy",
+          "s3:GetBucketTagging"
+        ]
+        Resource = "*"
       },
       {
         Effect = "Allow"
