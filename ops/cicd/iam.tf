@@ -412,6 +412,19 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "arn:aws:s3:::${var.terraform_state_bucket}/*"
         ]
       },
+      # S3 permissions for pipeline artifacts bucket (required for CodeBuild to read artifacts)
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          aws_s3_bucket.pipeline_artifacts.arn,
+          "${aws_s3_bucket.pipeline_artifacts.arn}/*"
+        ]
+      },
       {
         Effect = "Allow"
         Action = [
