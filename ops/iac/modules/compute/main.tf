@@ -166,33 +166,11 @@ resource "aws_ecs_task_definition" "api" {
   memory                   = var.api_memory
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
-  track_latest             = true
-  skip_destroy             = true
 
   depends_on = [
     aws_iam_role.ecs_task_execution,
     aws_iam_role.ecs_task,
   ]
-
-  # Wait for AWS to make the task definition available after creation
-  # This handles eventual consistency when using track_latest = true
-  provisioner "local-exec" {
-    command = <<-EOT
-      MAX_ATTEMPTS=30
-      ATTEMPT=0
-      while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
-        if aws ecs describe-task-definition --task-definition ${var.project_name}-api --region ${data.aws_region.current.name} > /dev/null 2>&1; then
-          echo "Task definition is now available"
-          exit 0
-        fi
-        echo "Waiting for task definition to be available (attempt $((ATTEMPT + 1))/$MAX_ATTEMPTS)..."
-        sleep 2
-        ATTEMPT=$((ATTEMPT + 1))
-      done
-      echo "Task definition not available after $MAX_ATTEMPTS attempts"
-      exit 1
-    EOT
-  }
 
   container_definitions = jsonencode([
     {
@@ -313,9 +291,7 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
-  # Using family name (without revision) makes ECS automatically use the latest ACTIVE revision
-  # This prevents "couldn't find resource" errors when old revisions are deleted
-  task_definition = aws_ecs_task_definition.api.family
+  task_definition = aws_ecs_task_definition.api.arn
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 
@@ -347,9 +323,8 @@ resource "aws_ecs_service" "api" {
     }
   )
 
-  # Enable auto-scaling for warm-standby (secondary region can scale up on failover)
   lifecycle {
-    ignore_changes = [desired_count]
+    ignore_changes = [desired_count, task_definition]
   }
 }
 
