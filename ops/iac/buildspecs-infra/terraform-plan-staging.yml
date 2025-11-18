@@ -13,22 +13,17 @@ phases:
       - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - |
-        # Remove stale task definition from state BEFORE creating plan
-        # This ensures the plan is created with clean state
+        # Remove task definition from state BEFORE creating plan
+        # This prevents Terraform from trying to delete old revisions during apply
+        # ECS task definitions are immutable - Terraform will create a new revision
+        # Old revisions can remain in AWS without issues
+        # The ECS service will automatically use the latest revision created by Terraform
         if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
-          echo "Checking if task definition exists in state..."
-          TASK_DEF_ARN=$(terraform state show -no-color module.compute.aws_ecs_task_definition.api 2>/dev/null | grep -E "^arn:" | head -1 | awk '{print $NF}' | tr -d '"' || echo "")
-          if [ -n "$TASK_DEF_ARN" ] && [ "$TASK_DEF_ARN" != "null" ]; then
-            REVISION=$(echo "$TASK_DEF_ARN" | awk -F: '{print $NF}')
-            FAMILY=$(echo "$TASK_DEF_ARN" | awk -F/ '{print $2}' | awk -F: '{print $1}')
-            echo "Checking if task definition revision $REVISION exists in AWS..."
-            if ! aws ecs describe-task-definition --task-definition "${FAMILY}:${REVISION}" --region ${AWS_DEFAULT_REGION} >/dev/null 2>&1; then
-              echo "Task definition revision $REVISION does not exist in AWS. Removing from state..."
-              terraform state rm module.compute.aws_ecs_task_definition.api || true
-            else
-              echo "Task definition revision $REVISION exists in AWS."
-            fi
-          fi
+          echo "Removing task definition from state to prevent stale revision issues..."
+          terraform state rm module.compute.aws_ecs_task_definition.api || true
+          echo "Task definition removed from state. Terraform will create a new revision during apply."
+        else
+          echo "No task definition found in state. Terraform will create a new one."
         fi
       - |
         if [ -f terraform.tfvars ]; then
