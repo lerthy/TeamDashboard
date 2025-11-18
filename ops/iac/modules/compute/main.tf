@@ -174,6 +174,26 @@ resource "aws_ecs_task_definition" "api" {
     aws_iam_role.ecs_task,
   ]
 
+  # Wait for AWS to make the task definition available after creation
+  # This handles eventual consistency when using track_latest = true
+  provisioner "local-exec" {
+    command = <<-EOT
+      MAX_ATTEMPTS=30
+      ATTEMPT=0
+      while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+        if aws ecs describe-task-definition --task-definition ${var.project_name}-api --region ${data.aws_region.current.name} > /dev/null 2>&1; then
+          echo "Task definition is now available"
+          exit 0
+        fi
+        echo "Waiting for task definition to be available (attempt $((ATTEMPT + 1))/$MAX_ATTEMPTS)..."
+        sleep 2
+        ATTEMPT=$((ATTEMPT + 1))
+      done
+      echo "Task definition not available after $MAX_ATTEMPTS attempts"
+      exit 1
+    EOT
+  }
+
   container_definitions = jsonencode([
     {
       name      = "api"

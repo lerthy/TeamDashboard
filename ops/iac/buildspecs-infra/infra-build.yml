@@ -18,3 +18,4 @@ artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
+  name: infra-build-artifacts

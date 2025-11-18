@@ -11,6 +11,7 @@ phases:
       - npm run build
       - cd ../..
       - mkdir -p dist && cp -r packages/web/dist/* dist/
+      - cp packages/web/buildspecs-web/frontend-deploy-staging.yml dist/frontend-deploy-staging.yml
 artifacts:
   files:
     - '**/*'

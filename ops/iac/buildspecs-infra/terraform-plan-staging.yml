@@ -19,3 +19,4 @@ artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
+  name: terraform-plan-staging-artifacts
