@@ -3,7 +3,17 @@ phases:
   build:
     commands:
       - echo "Deploying to ECS staging..."
-      - IMAGE_URI=$(cat image-definitions.json | jq -r '.ImageURI')
+      - |
+        # Read image-definitions.json from build_output artifact
+        # When multiple input artifacts are used, they're in CODEBUILD_SRC_DIR_<ArtifactName>
+        if [ -f "${CODEBUILD_SRC_DIR_build_output}/image-definitions.json" ]; then
+          IMAGE_URI=$(cat ${CODEBUILD_SRC_DIR_build_output}/image-definitions.json | jq -r '.ImageURI')
+        elif [ -f "image-definitions.json" ]; then
+          IMAGE_URI=$(cat image-definitions.json | jq -r '.ImageURI')
+        else
+          echo "Error: image-definitions.json not found"
+          exit 1
+        fi
       - echo "Updating ECS service with image: ${IMAGE_URI}"
       - aws ecs update-service --cluster ${ECS_CLUSTER} --service ${ECS_SERVICE} --force-new-deployment --region ${AWS_DEFAULT_REGION}
       - echo "Waiting for service to stabilize..."

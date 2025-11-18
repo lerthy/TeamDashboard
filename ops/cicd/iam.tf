@@ -315,6 +315,19 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      # CloudWatch Logs for CodeBuild (required for CodeBuild to create log streams)
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = [
+          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/codebuild/${var.project_name}-*",
+          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/codebuild/${var.project_name}-*:*"
+        ]
+      },
       # EC2 permissions - scoped to resources tagged with Project
       {
         Effect = "Allow"
