@@ -5,9 +5,9 @@
 # DO NOT commit this file to version control.
 # ============================================================================
 
-bucket         = "lerdi-devops-project-state"
-key            = "iac/terraform.tfstate"
-region         = "us-east-1"
-dynamodb_table = "terraform-state-lock"
-encrypt        = true
+bucket        = "lerdi-devops-project-state"
+key           = "iac/terraform.tfstate"
+region        = "us-east-1"
+use_lockfile  = true
+encrypt       = true
 

@@ -13,22 +13,6 @@ phases:
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - |
-        # Remove stale task definition from state if it exists and references a non-existent revision
-        # This handles cases where state has a reference to a task definition revision that was deleted
-        if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
-          echo "Checking if task definition exists in state..."
-          TASK_DEF_ARN=$(terraform state show -no-color module.compute.aws_ecs_task_definition.api 2>/dev/null | grep "arn:" | head -1 | awk '{print $3}' || echo "")
-          if [ -n "$TASK_DEF_ARN" ]; then
-            REVISION=$(echo "$TASK_DEF_ARN" | awk -F: '{print $NF}')
-            FAMILY=$(echo "$TASK_DEF_ARN" | awk -F/ '{print $2}' | awk -F: '{print $1}')
-            echo "Checking if task definition revision $REVISION exists in AWS..."
-            if ! aws ecs describe-task-definition --task-definition "${FAMILY}:${REVISION}" --region ${AWS_DEFAULT_REGION} >/dev/null 2>&1; then
-              echo "Task definition revision $REVISION does not exist in AWS. Removing from state..."
-              terraform state rm module.compute.aws_ecs_task_definition.api || true
-            fi
-          fi
-        fi
-      - |
         # Copy plan file from plan_staging_output artifact if it exists
         if [ -f "${CODEBUILD_SRC_DIR_plan_staging_output}/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
           echo "Copying plan file from plan_staging_output artifact..."
@@ -40,7 +24,7 @@ phases:
       - |
         if [ -f terraform.tfvars ]; then
           if [ -f tfplan-staging ]; then
-            terraform apply -auto-approve -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
+            terraform apply -refresh=false -auto-approve -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
           else
             echo "ERROR: tfplan-staging not found. Plan file should be passed from previous stage."
             exit 1
