@@ -348,7 +348,8 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           "ecr:GetRepositoryPolicy",
           "ecr:ListRepositories",
           "ecr:DescribeImages",
-          "ecr:GetAuthorizationToken"
+          "ecr:GetAuthorizationToken",
+          "ecr:ListTagsForResource"
         ]
         Resource = "*"
       },
@@ -357,6 +358,7 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         Effect = "Allow"
         Action = [
           "ec2:DescribeVpcs",
+          "ec2:DescribeVpcAttribute",
           "ec2:DescribeSubnets",
           "ec2:DescribeInternetGateways",
           "ec2:DescribeNatGateways",
