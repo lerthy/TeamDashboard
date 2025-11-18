@@ -205,10 +205,12 @@ resource "aws_codepipeline" "frontend_pipeline" {
       category         = "Build"
       owner            = "AWS"
       provider         = "CodeBuild"
-      # Include the source artifact as the primary input so the deploy CodeBuild
-      # job can find the buildspec and any required files. The build output
-      # artifact is passed as a secondary input containing the built assets.
-      input_artifacts  = ["source_output", "build_output"]
+  # Use the build artifact as the primary input so the deploy CodeBuild
+  # job finds the deploy buildspec at the artifact root (the frontend
+  # build copies `frontend-deploy-staging.yml` into the build artifact).
+  # The source artifact is provided as a secondary input in case any
+  # repository files are needed.
+  input_artifacts  = ["build_output", "source_output"]
       output_artifacts = ["deploy_staging_output"]
       version          = "1"
 

@@ -1,42 +1,44 @@
 # Build stage
-FROM public.ecr.aws/docker/library/node:20-alpine AS builder
+## Use Debian-based Node image to avoid musl/glibc/prisma engine compatibility issues
+FROM public.ecr.aws/docker/library/node:20-slim AS builder
 
 WORKDIR /app
 
-# Copy package files
+# Copy package files and prisma schema
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Install dependencies
+# Install deps (including dev deps if needed) and generate Prisma client in builder
 RUN npm ci
+# Generate Prisma Client once in the builder stage. If Prisma needs to download
+# native engines, this will happen here for a glibc-based image which is more
+# stable than alpine/musl for Prisma binaries.
+RUN npx prisma generate
 
-# Generate Prisma Client
-# Ignore checksum errors (common in CI/CD environments)
-RUN PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate
-
-# Production stage
-FROM public.ecr.aws/docker/library/node:20-alpine
+## Production stage
+FROM public.ecr.aws/docker/library/node:20-slim
 
 WORKDIR /app
 
-# Install OpenSSL for Prisma
-RUN apk add --no-cache openssl libc6-compat
+# Install system deps required by Prisma runtime (openssl)
+RUN apt-get update && apt-get install -y openssl libssl-dev ca-certificates && rm -rf /var/lib/apt/lists/*
 
 # Install only production dependencies
 COPY package*.json ./
 RUN npm ci --only=production
 
-# Copy Prisma files and generate client
-COPY prisma ./prisma/
-# Ignore checksum errors (common in CI/CD environments)
-RUN PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate
+# Copy generated Prisma client and node_modules from builder to avoid running
+# `prisma generate` again in the production image (avoids re-downloading engines)
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
-# Copy application code
+# Copy Prisma schema and application code
+COPY prisma ./prisma/
 COPY src ./src/
 
 # Create non-root user
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
+RUN addgroup --gid 1001 nodejs || true && \
+    adduser --uid 1001 --gid 1001 --disabled-password --gecos "" nodejs || true
 
 USER nodejs
 
