@@ -191,50 +191,12 @@ resource "aws_codepipeline" "frontend_pipeline" {
       version  = "1"
 
       configuration = {
-        CustomData = "Please review and approve before proceeding with infrastructure changes."
+        CustomData = "Please review and approve before proceeding with frontend deployment."
       }
     }
   }
 
-  # Stage 4: Terraform Plan (Staging)
-  stage {
-    name = "TerraformPlanStaging"
-
-    action {
-      name            = "TerraformPlanStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source_output"]
-      output_artifacts = ["terraform_plan_staging_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.frontend_terraform_plan_staging.name
-      }
-    }
-  }
-
-  # Stage 5: Terraform Apply (Staging)
-  stage {
-    name = "TerraformApplyStaging"
-
-    action {
-      name            = "TerraformApplyStaging"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["terraform_plan_staging_output"]
-      output_artifacts = ["terraform_apply_staging_output"]
-      version         = "1"
-
-      configuration = {
-        ProjectName = aws_codebuild_project.frontend_terraform_apply_staging.name
-      }
-    }
-  }
-
-  # Stage 6: Deploy to S3 (Staging)
+  # Stage 4: Deploy to S3 (Staging)
   stage {
     name = "DeployToStaging"
 
@@ -253,7 +215,7 @@ resource "aws_codepipeline" "frontend_pipeline" {
     }
   }
 
-  # Stage 7: Notify
+  # Stage 5: Notify
   stage {
     name = "Notify"
 
