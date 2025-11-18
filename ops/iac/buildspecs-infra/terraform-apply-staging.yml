@@ -13,8 +13,22 @@ phases:
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
       - |
         # Ensure terraform.tfvars is available
-        if [ -f "${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars" ]; then
-          cp "${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars" terraform.tfvars
+        # Use absolute paths and check if source != destination to avoid "same file" error
+        TFVARS_SRC="${CODEBUILD_SRC_DIR}/ops/iac/terraform.tfvars"
+        TFVARS_DST="$(pwd)/terraform.tfvars"
+        if [ -f "$TFVARS_SRC" ]; then
+          # Normalize paths by removing trailing slashes and comparing
+          TFVARS_SRC_NORM=$(echo "$TFVARS_SRC" | sed 's|/$||')
+          TFVARS_DST_NORM=$(echo "$TFVARS_DST" | sed 's|/$||')
+          if [ "$TFVARS_SRC_NORM" != "$TFVARS_DST_NORM" ]; then
+            cp "$TFVARS_SRC" "$TFVARS_DST"
+            echo "Copied terraform.tfvars from source to working directory"
+          else
+            echo "terraform.tfvars already in working directory, skipping copy"
+          fi
+        else
+          echo "ERROR: terraform.tfvars not found in source directory: $TFVARS_SRC"
+          exit 1
         fi
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - terraform fmt -check
