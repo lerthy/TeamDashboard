@@ -796,3 +796,17 @@ variable "alarm_statistic" {
   }
 }
 
+# JWT Configuration
+variable "jwt_secret" {
+  description = "JWT secret for token signing (should be stored in Secrets Manager in production)"
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "jwt_expires_in" {
+  description = "JWT token expiration time"
+  type        = string
+  default     = "7d"
+}
+

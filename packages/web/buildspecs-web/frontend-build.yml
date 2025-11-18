@@ -32,6 +32,14 @@ phases:
         cd ../..
         mkdir -p dist
         cp -r packages/web/dist/* dist/ || (echo "Warning: Failed to copy dist files" && ls -la packages/web/ || true)
+        # Include the deploy buildspec in the artifact so deploy CodeBuild can run
+        # even when it only receives the build artifact.
+        if [ -f packages/web/buildspecs-web/frontend-deploy-staging.yml ]; then
+          mkdir -p dist/buildspecs-web
+          cp packages/web/buildspecs-web/frontend-deploy-staging.yml dist/frontend-deploy-staging.yml || true
+        else
+          echo "Warning: deploy buildspec not found at packages/web/buildspecs-web/frontend-deploy-staging.yml"
+        fi
 artifacts:
   files:
     - '**/*'

@@ -76,6 +76,21 @@ module "compute" {
 
   # CORS origin for API (frontend domain)
   cors_origin = var.edge_domain_name != null && var.edge_domain_name != "" ? "https://${var.edge_domain_name}" : null
+
+  # Database configuration
+  rds_endpoint = module.data.rds_address
+  rds_port     = module.data.rds_port
+  db_name      = var.db_name
+
+  # Redis configuration
+  redis_endpoint = module.data.elasticache_primary_endpoint
+  redis_port     = module.data.elasticache_port
+
+  # JWT configuration (should be moved to Secrets Manager in production)
+  jwt_secret     = var.jwt_secret
+  jwt_expires_in = var.jwt_expires_in
+  node_env       = var.environment == "production" ? "production" : "staging"
+  api_port       = 5002
 }
 
 # ALB Module (Application Load Balancer)

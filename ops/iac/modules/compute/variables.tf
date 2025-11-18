@@ -93,3 +93,58 @@ variable "cors_origin" {
   default     = null
 }
 
+variable "rds_endpoint" {
+  description = "RDS instance endpoint (hostname)"
+  type        = string
+  default     = null
+}
+
+variable "rds_port" {
+  description = "RDS instance port"
+  type        = number
+  default     = 5432
+}
+
+variable "db_name" {
+  description = "Database name"
+  type        = string
+  default     = null
+}
+
+variable "redis_endpoint" {
+  description = "Redis/ElastiCache endpoint"
+  type        = string
+  default     = null
+}
+
+variable "redis_port" {
+  description = "Redis/ElastiCache port"
+  type        = number
+  default     = 6379
+}
+
+variable "jwt_secret" {
+  description = "JWT secret for token signing (should be stored in Secrets Manager in production)"
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "jwt_expires_in" {
+  description = "JWT token expiration time"
+  type        = string
+  default     = "7d"
+}
+
+variable "node_env" {
+  description = "Node.js environment (development, staging, production)"
+  type        = string
+  default     = "production"
+}
+
+variable "api_port" {
+  description = "API server port"
+  type        = number
+  default     = 5002
+}
+

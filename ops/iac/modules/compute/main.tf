@@ -189,12 +189,69 @@ resource "aws_ecs_task_definition" "api" {
         }
       }
 
-      environment = var.cors_origin != null ? [
-        {
-          name  = "CORS_ORIGIN"
-          value = var.cors_origin
-        }
-      ] : []
+      environment = concat(
+        var.cors_origin != null ? [
+          {
+            name  = "CORS_ORIGIN"
+            value = var.cors_origin
+          }
+        ] : [],
+        var.rds_endpoint != null && var.db_name != null ? [
+          {
+            name  = "DB_HOST"
+            value = var.rds_endpoint
+          },
+          {
+            name  = "DB_PORT"
+            value = tostring(var.rds_port)
+          },
+          {
+            name  = "DB_NAME"
+            value = var.db_name
+          }
+        ] : [],
+        var.redis_endpoint != null ? [
+          {
+            name  = "REDIS_URL"
+            value = "redis://${var.redis_endpoint}:${var.redis_port}"
+          }
+        ] : [],
+        var.jwt_secret != null ? [
+          {
+            name  = "JWT_SECRET"
+            value = var.jwt_secret
+          }
+        ] : [],
+        [
+          {
+            name  = "JWT_EXPIRES_IN"
+            value = var.jwt_expires_in
+          },
+          {
+            name  = "NODE_ENV"
+            value = var.node_env
+          },
+          {
+            name  = "PORT"
+            value = tostring(var.api_port)
+          }
+        ]
+      )
+
+      secrets = concat(
+        var.db_username_secret_arn != null ? [
+          {
+            name      = "DB_USERNAME"
+            valueFrom = "${var.db_username_secret_arn}:username::"
+          }
+        ] : [],
+        var.db_password_secret_arn != null ? [
+          {
+            name      = "DB_PASSWORD"
+            valueFrom = "${var.db_password_secret_arn}:password::"
+          }
+        ] : []
+      )
 
       healthCheck = {
         command = [

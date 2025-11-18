@@ -328,7 +328,10 @@ resource "aws_codebuild_project" "frontend_deploy_staging" {
 
   source {
     type      = "CODEPIPELINE"
-    buildspec = "packages/web/buildspecs-web/frontend-deploy-staging.yml"
+    # The deploy buildspec is included in the frontend build artifact as
+    # `frontend-deploy-staging.yml` so the deploy CodeBuild can run even when
+    # it receives only the build artifact from the pipeline.
+    buildspec = "frontend-deploy-staging.yml"
   }
 
   tags = {

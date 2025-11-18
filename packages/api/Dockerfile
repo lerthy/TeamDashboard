@@ -11,7 +11,8 @@ COPY prisma ./prisma/
 RUN npm ci
 
 # Generate Prisma Client
-RUN npx prisma generate
+# Ignore checksum errors (common in CI/CD environments)
+RUN PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate
 
 # Production stage
 FROM public.ecr.aws/docker/library/node:20-alpine
@@ -27,7 +28,8 @@ RUN npm ci --only=production
 
 # Copy Prisma files and generate client
 COPY prisma ./prisma/
-RUN npx prisma generate
+# Ignore checksum errors (common in CI/CD environments)
+RUN PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate
 
 # Copy application code
 COPY src ./src/
