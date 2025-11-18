@@ -42,4 +42,3 @@ artifacts:
   files:
     - '**/*'
   base-directory: ${TERRAFORM_WORKING_DIR}
-

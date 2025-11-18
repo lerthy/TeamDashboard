@@ -219,6 +219,7 @@ resource "aws_codepipeline" "frontend_pipeline" {
 
       configuration = {
         ProjectName = aws_codebuild_project.frontend_deploy_staging.name
+        
       }
     }
   }
