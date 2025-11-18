@@ -166,6 +166,7 @@ resource "aws_ecs_task_definition" "api" {
   memory                   = var.api_memory
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
+  track_latest             = true
 
   depends_on = [
     aws_iam_role.ecs_task_execution,
