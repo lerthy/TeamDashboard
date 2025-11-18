@@ -464,16 +464,20 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         ]
         Resource = "*"
       },
-      # CloudFront read permissions (required for Terraform to check existing distributions)
+      # CloudFront permissions (read and write - CloudFront doesn't support resource-based policies)
       {
         Effect = "Allow"
         Action = [
           "cloudfront:GetDistribution",
-          "cloudfront:ListDistributions",
           "cloudfront:GetDistributionConfig",
+          "cloudfront:UpdateDistribution",
+          "cloudfront:ListDistributions",
           "cloudfront:ListTagsForResource",
+          "cloudfront:TagResource",
+          "cloudfront:UntagResource",
           "cloudfront:GetInvalidation",
           "cloudfront:ListInvalidations",
+          "cloudfront:CreateInvalidation",
           "cloudfront:GetOriginAccessControl",
           "cloudfront:ListOriginAccessControls"
         ]
@@ -719,23 +723,6 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
             "aws:ResourceTag/Project" = var.project_tag_name
           }
         }
-      },
-      # CloudFront permissions - UpdateDistribution needs broader permissions
-      {
-        Effect = "Allow"
-        Action = [
-          "cloudfront:GetDistribution",
-          "cloudfront:GetDistributionConfig",
-          "cloudfront:UpdateDistribution",
-          "cloudfront:ListDistributions",
-          "cloudfront:ListTagsForResource",
-          "cloudfront:GetInvalidation",
-          "cloudfront:ListInvalidations",
-          "cloudfront:CreateInvalidation",
-          "cloudfront:GetOriginAccessControl",
-          "cloudfront:ListOriginAccessControls"
-        ]
-        Resource = "*"
       },
       # Route53, WAF - scoped to project resources
       {
