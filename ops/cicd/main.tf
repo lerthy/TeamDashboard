@@ -196,7 +196,26 @@ resource "aws_codepipeline" "frontend_pipeline" {
     }
   }
 
-  # Stage 4: Deploy to S3 (Staging)
+  # Stage 4: Terraform Plan (Staging)
+  stage {
+    name = "TerraformPlanStaging"
+
+    action {
+      name            = "TerraformPlanStaging"
+      category        = "Build"
+      owner           = "AWS"
+      provider        = "CodeBuild"
+      input_artifacts = ["source_output"]
+      output_artifacts = ["terraform_plan_staging_output"]
+      version         = "1"
+
+      configuration = {
+        ProjectName = aws_codebuild_project.frontend_terraform_plan_staging.name
+      }
+    }
+  }
+
+  # Stage 5: Deploy to S3 (Staging)
   stage {
     name = "DeployToStaging"
 
@@ -205,7 +224,7 @@ resource "aws_codepipeline" "frontend_pipeline" {
       category        = "Build"
       owner           = "AWS"
       provider        = "CodeBuild"
-      input_artifacts = ["build_output"]
+      input_artifacts = ["source_output", "build_output"]
       output_artifacts = ["deploy_staging_output"]
       version         = "1"
 
@@ -215,7 +234,7 @@ resource "aws_codepipeline" "frontend_pipeline" {
     }
   }
 
-  # Stage 5: Notify
+  # Stage 6: Notify
   stage {
     name = "Notify"
 

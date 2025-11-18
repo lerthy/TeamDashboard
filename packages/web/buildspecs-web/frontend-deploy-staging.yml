@@ -3,6 +3,12 @@ phases:
   build:
     commands:
       - echo "Deploying frontend to S3 staging..."
+      - |
+        # Copy built files from build_output artifact if it exists
+        if [ -d "${CODEBUILD_SRC_DIR_build_output}" ]; then
+          echo "Copying built files from build_output artifact..."
+          cp -r ${CODEBUILD_SRC_DIR_build_output}/* . || true
+        fi
       - aws s3 sync . s3://${S3_BUCKET}/ --delete --exact-timestamps
       - echo "Frontend deployed to S3"
       - |
