@@ -720,11 +720,27 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           }
         }
       },
-      # CloudFront, Route53, WAF - scoped to project resources
+      # CloudFront permissions - UpdateDistribution needs broader permissions
       {
         Effect = "Allow"
         Action = [
-          "cloudfront:*",
+          "cloudfront:GetDistribution",
+          "cloudfront:GetDistributionConfig",
+          "cloudfront:UpdateDistribution",
+          "cloudfront:ListDistributions",
+          "cloudfront:ListTagsForResource",
+          "cloudfront:GetInvalidation",
+          "cloudfront:ListInvalidations",
+          "cloudfront:CreateInvalidation",
+          "cloudfront:GetOriginAccessControl",
+          "cloudfront:ListOriginAccessControls"
+        ]
+        Resource = "*"
+      },
+      # Route53, WAF - scoped to project resources
+      {
+        Effect = "Allow"
+        Action = [
           "route53:*",
           "waf:*"
         ]

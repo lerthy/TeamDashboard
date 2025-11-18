@@ -11,7 +11,7 @@ phases:
     commands:
       - echo "Running Terraform apply for staging..."
       - cd ${CODEBUILD_SRC_DIR}/${TERRAFORM_WORKING_DIR}
-      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="dynamodb_table=${TERRAFORM_STATE_LOCK_TABLE}"
+      - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - |
         # Copy plan file from plan_staging_output artifact if it exists
         if [ -f "${CODEBUILD_SRC_DIR_plan_staging_output}/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
