@@ -167,18 +167,12 @@ resource "aws_ecs_task_definition" "api" {
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
   track_latest             = true
+  skip_destroy             = true
 
   depends_on = [
     aws_iam_role.ecs_task_execution,
     aws_iam_role.ecs_task,
   ]
-
-  lifecycle {
-    create_before_destroy = true
-    # ECS task definitions are immutable - each change creates a new revision
-    # The ECS service will automatically use the latest revision created by this resource
-    # Using time_sleep and explicit depends_on ensures task definition is available before service references it
-  }
 
   container_definitions = jsonencode([
     {
@@ -352,9 +346,8 @@ resource "aws_ecs_service" "api" {
   )
 
   # Enable auto-scaling for warm-standby (secondary region can scale up on failover)
-  # ignore_changes for task_definition allows ECS to automatically use latest revision via track_latest
   lifecycle {
-    ignore_changes = [desired_count, task_definition]
+    ignore_changes = [desired_count]
   }
 }
 
