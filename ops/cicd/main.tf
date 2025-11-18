@@ -95,12 +95,14 @@ resource "aws_codepipeline" "infra_pipeline" {
       category         = "Build"
       owner            = "AWS"
       provider         = "CodeBuild"
+      # source_output must be first and set as PrimarySource so CodeBuild can find the buildspec file
+      # plan_staging_output is secondary and contains only the terraform plan file
       input_artifacts  = ["source_output", "plan_staging_output"]
       output_artifacts = ["deploy_staging_output"]
       version          = "1"
 
       configuration = {
-        ProjectName  = aws_codebuild_project.terraform_apply_staging.name
+        ProjectName   = aws_codebuild_project.terraform_apply_staging.name
         PrimarySource = "source_output"
       }
     }

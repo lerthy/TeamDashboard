@@ -18,23 +18,39 @@ phases:
   build:
     commands:
       - |
+        set -e  # Exit immediately if a command exits with a non-zero status
         export REPOSITORY_URI=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${ECR_REPOSITORY}
         export COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
         export IMAGE_TAG=${COMMIT_HASH:-latest}
         echo "Building Docker image..."
+        echo "Repository: ${REPOSITORY_URI}"
+        echo "Image tag: ${IMAGE_TAG}"
         cd packages/api
-        docker build -t ${ECR_REPOSITORY}:${IMAGE_TAG} .
+        if ! docker build -t ${ECR_REPOSITORY}:${IMAGE_TAG} .; then
+          echo "ERROR: Docker build failed. Check the logs above for details."
+          exit 1
+        fi
+        echo "Docker build completed successfully. Tagging image..."
         docker tag ${ECR_REPOSITORY}:${IMAGE_TAG} ${REPOSITORY_URI}:${IMAGE_TAG}
         docker tag ${ECR_REPOSITORY}:${IMAGE_TAG} ${REPOSITORY_URI}:latest
+        echo "Image tagged successfully."
   post_build:
     commands:
       - |
+        set -e  # Exit immediately if a command exits with a non-zero status
         export REPOSITORY_URI=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${ECR_REPOSITORY}
         export COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
         export IMAGE_TAG=${COMMIT_HASH:-latest}
         echo "Pushing Docker image to ECR..."
-        docker push ${REPOSITORY_URI}:${IMAGE_TAG} || exit 1
-        docker push ${REPOSITORY_URI}:latest || exit 1
+        if ! docker push ${REPOSITORY_URI}:${IMAGE_TAG}; then
+          echo "ERROR: Failed to push image with tag ${IMAGE_TAG}"
+          exit 1
+        fi
+        if ! docker push ${REPOSITORY_URI}:latest; then
+          echo "ERROR: Failed to push image with tag 'latest'"
+          exit 1
+        fi
+        echo "Image pushed successfully to ECR."
         echo "Writing image definitions file..."
         # Return to source root and create the file
         cd ${CODEBUILD_SRC_DIR}
@@ -43,6 +59,10 @@ phases:
         cat image-definitions.json
         echo "Verifying file location:"
         pwd
+        if [ ! -f image-definitions.json ]; then
+          echo "ERROR: image-definitions.json was not created"
+          exit 1
+        fi
         ls -la image-definitions.json
 artifacts:
   files:

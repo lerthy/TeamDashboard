@@ -17,7 +17,16 @@ RUN npm ci
 # native engines, this will happen here for a glibc-based image which is more
 # stable than alpine/musl for Prisma binaries.
 # Ignore checksum errors (common in CI/CD environments)
-RUN PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate
+# Retry logic with exponential backoff to handle transient network errors from Prisma CDN
+RUN for i in 1 2 3 4 5; do \
+  echo "Attempting Prisma generate (attempt $i/5)..." && \
+  PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1 npx prisma generate && \
+  echo "Prisma generate succeeded on attempt $i" && \
+  break || \
+  (echo "Prisma generate attempt $i failed, retrying in $((i * 2)) seconds..." && \
+   sleep $((i * 2)) && \
+   [ $i -eq 5 ] && echo "Prisma generate failed after 5 attempts" && exit 1); \
+done
 
 ## Production stage
 FROM public.ecr.aws/docker/library/node:20-slim
