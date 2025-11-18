@@ -13,17 +13,25 @@ phases:
       - cd ${TERRAFORM_WORKING_DIR}
       - terraform init -backend-config="bucket=${TERRAFORM_STATE_BUCKET}" -backend-config="key=iac/terraform.tfstate" -backend-config="region=${AWS_DEFAULT_REGION}" -backend-config="use_lockfile=true"
       - |
-        # Remove task definition from state BEFORE creating plan
+        # Remove task definition and service from state BEFORE creating plan
         # This prevents Terraform from trying to delete old revisions during apply
         # ECS task definitions are immutable - Terraform will create a new revision
         # Old revisions can remain in AWS without issues
         # The ECS service will automatically use the latest revision created by Terraform
+        # We remove the service too because it may reference the old task definition ARN in state
         if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
           echo "Removing task definition from state to prevent stale revision issues..."
           terraform state rm module.compute.aws_ecs_task_definition.api || true
           echo "Task definition removed from state. Terraform will create a new revision during apply."
         else
           echo "No task definition found in state. Terraform will create a new one."
+        fi
+        if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_service.api"; then
+          echo "Removing ECS service from state (it may reference old task definition ARN)..."
+          terraform state rm module.compute.aws_ecs_service.api || true
+          echo "ECS service removed from state. Terraform will recreate it with the new task definition."
+        else
+          echo "No ECS service found in state. Terraform will create a new one."
         fi
       - |
         if [ -f terraform.tfvars ]; then

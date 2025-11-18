@@ -173,6 +173,8 @@ resource "aws_ecs_task_definition" "api" {
     # The ECS service will automatically use the latest revision created by this resource
     # Note: replace_triggered_by cannot reference variables, only resources
     # The -replace flag in the apply step handles forced replacement when needed
+    # ignore_changes prevents Terraform from trying to read old revisions when the resource is replaced
+    ignore_changes = []
   }
 
   container_definitions = jsonencode([

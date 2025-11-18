@@ -22,16 +22,21 @@ phases:
           cp "${CODEBUILD_SRC_DIR_plan_staging_output}/tfplan-staging" tfplan-staging
         fi
       - |
-        # Always ensure task definition is removed from state and regenerate plan
+        # Always ensure task definition and service are removed from state and regenerate plan
         # The plan file from the plan step may contain stale references to old revisions
         # By removing from state and regenerating the plan here, we ensure a clean apply
+        # We remove the service too because it may reference the old task definition ARN in state
         if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
           echo "Removing task definition from state before apply..."
           terraform state rm module.compute.aws_ecs_task_definition.api || true
         fi
+        if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_service.api"; then
+          echo "Removing ECS service from state before apply (it may reference old task definition ARN)..."
+          terraform state rm module.compute.aws_ecs_service.api || true
+        fi
         echo "Regenerating plan to ensure no stale task definition references..."
-        # Regenerate plan after ensuring task definition is removed from state
-        # This creates a fresh plan that treats the task definition as a create operation
+        # Regenerate plan after ensuring task definition and service are removed from state
+        # This creates a fresh plan that treats both as create operations
         # -refresh=false prevents Terraform from reading old task definition revisions from AWS
         terraform plan -refresh=false -out=tfplan-staging -var-file=terraform.tfvars -var="environment=staging"
       - |
@@ -39,6 +44,7 @@ phases:
           if [ -f tfplan-staging ]; then
             # Apply the freshly regenerated plan
             # -refresh=false prevents Terraform from reading old task definition revisions from AWS
+            # Both task definition and service have been removed from state, so they'll be created fresh
             terraform apply -refresh=false -auto-approve tfplan-staging
           else
             echo "ERROR: tfplan-staging not found after regeneration."
