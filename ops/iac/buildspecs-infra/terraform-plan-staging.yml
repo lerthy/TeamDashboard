@@ -28,7 +28,8 @@ phases:
       - |
         if [ -f terraform.tfvars ]; then
           echo "Using terraform.tfvars file..."
-          terraform plan -out=tfplan-staging -var-file=terraform.tfvars -var="environment=staging"
+          # -refresh=false prevents Terraform from reading old task definition revisions from AWS
+          terraform plan -refresh=false -out=tfplan-staging -var-file=terraform.tfvars -var="environment=staging"
         else
           echo "ERROR: terraform.tfvars not found. Please ensure terraform.tfvars exists in ${TERRAFORM_WORKING_DIR}"
           echo "You can create it from terraform.tfvars.example or provide variables via environment variables"

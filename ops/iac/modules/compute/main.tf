@@ -294,7 +294,8 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.api.arn
+  # Using family name (without revision) makes ECS automatically use the latest ACTIVE revision
+  task_definition = aws_ecs_task_definition.api.family
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 
@@ -321,8 +322,9 @@ resource "aws_ecs_service" "api" {
   )
 
   # Enable auto-scaling for warm-standby (secondary region can scale up on failover)
+  # ignore_changes for task_definition allows ECS to automatically use latest revision via track_latest
   lifecycle {
-    ignore_changes = [desired_count]
+    ignore_changes = [desired_count, task_definition]
   }
 }
 
