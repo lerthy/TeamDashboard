@@ -381,6 +381,191 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         ]
         Resource = "*"
       },
+      # ELB/ALB read permissions (required for Terraform to check existing load balancers and target groups)
+      {
+        Effect = "Allow"
+        Action = [
+          "elasticloadbalancing:DescribeLoadBalancers",
+          "elasticloadbalancing:DescribeLoadBalancerAttributes",
+          "elasticloadbalancing:DescribeTargetGroups",
+          "elasticloadbalancing:DescribeTargetGroupAttributes",
+          "elasticloadbalancing:DescribeListeners",
+          "elasticloadbalancing:DescribeRules",
+          "elasticloadbalancing:DescribeTags"
+        ]
+        Resource = "*"
+      },
+      # Secrets Manager read permissions (required for Terraform to read existing secrets)
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:DescribeSecret",
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:ListSecrets",
+          "secretsmanager:ListSecretVersionIds",
+          "secretsmanager:GetResourcePolicy"
+        ]
+        Resource = "*"
+      },
+      # IAM read permissions (required for Terraform to check existing roles and policies)
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:GetRole",
+          "iam:GetRolePolicy",
+          "iam:ListRolePolicies",
+          "iam:ListAttachedRolePolicies",
+          "iam:GetPolicy",
+          "iam:ListPolicyVersions",
+          "iam:GetPolicyVersion",
+          "iam:ListPolicies",
+          "iam:ListRoles",
+          "iam:GetInstanceProfile",
+          "iam:ListInstanceProfiles",
+          "iam:ListInstanceProfilesForRole",
+          "iam:GetUser",
+          "iam:ListUsers",
+          "iam:ListGroupsForUser",
+          "iam:ListAttachedUserPolicies",
+          "iam:ListUserPolicies",
+          "iam:TagRole",
+          "iam:TagUser",
+          "iam:TagPolicy",
+          "iam:ListRoleTags",
+          "iam:ListUserTags",
+          "iam:ListPolicyTags"
+        ]
+        Resource = "*"
+      },
+      # ACM read permissions (required for Terraform to check existing certificates)
+      {
+        Effect = "Allow"
+        Action = [
+          "acm:DescribeCertificate",
+          "acm:ListCertificates",
+          "acm:ListTagsForCertificate",
+          "acm:GetCertificate"
+        ]
+        Resource = "*"
+      },
+      # Route53 read permissions (required for Terraform to check existing hosted zones and records)
+      {
+        Effect = "Allow"
+        Action = [
+          "route53:GetHostedZone",
+          "route53:ListHostedZones",
+          "route53:ListHostedZonesByName",
+          "route53:ListResourceRecordSets",
+          "route53:GetChange",
+          "route53:ListTagsForResource",
+          "route53:ListHealthChecks",
+          "route53:GetHealthCheck"
+        ]
+        Resource = "*"
+      },
+      # CloudFront read permissions (required for Terraform to check existing distributions)
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudfront:GetDistribution",
+          "cloudfront:ListDistributions",
+          "cloudfront:GetDistributionConfig",
+          "cloudfront:ListTagsForResource",
+          "cloudfront:GetInvalidation",
+          "cloudfront:ListInvalidations"
+        ]
+        Resource = "*"
+      },
+      # WAF read permissions (required for Terraform to check existing WAF resources)
+      {
+        Effect = "Allow"
+        Action = [
+          "wafv2:GetWebACL",
+          "wafv2:ListWebACLs",
+          "wafv2:ListResourcesForWebACL",
+          "wafv2:ListTagsForResource",
+          "wafv2:GetRuleGroup",
+          "wafv2:ListRuleGroups",
+          "wafv2:GetIPSet",
+          "wafv2:ListIPSets",
+          "wafv2:GetRegexPatternSet",
+          "wafv2:ListRegexPatternSets",
+          "wafv2:GetManagedRuleSet",
+          "wafv2:ListManagedRuleSets"
+        ]
+        Resource = "*"
+      },
+      # ElastiCache read permissions (required for Terraform to check existing cache clusters)
+      {
+        Effect = "Allow"
+        Action = [
+          "elasticache:DescribeCacheClusters",
+          "elasticache:DescribeReplicationGroups",
+          "elasticache:DescribeCacheSubnetGroups",
+          "elasticache:DescribeCacheParameterGroups",
+          "elasticache:DescribeCacheParameters",
+          "elasticache:DescribeSnapshots",
+          "elasticache:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+      # KMS read permissions (required for Terraform to check existing encryption keys)
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:DescribeKey",
+          "kms:ListKeys",
+          "kms:ListAliases",
+          "kms:GetKeyPolicy",
+          "kms:ListKeyPolicies",
+          "kms:ListGrants",
+          "kms:ListResourceTags",
+          "kms:GetKeyRotationStatus"
+        ]
+        Resource = "*"
+      },
+      # Lambda read permissions (required for Terraform to check existing functions)
+      {
+        Effect = "Allow"
+        Action = [
+          "lambda:GetFunction",
+          "lambda:GetFunctionConfiguration",
+          "lambda:ListFunctions",
+          "lambda:ListVersionsByFunction",
+          "lambda:ListAliases",
+          "lambda:GetPolicy",
+          "lambda:ListTags",
+          "lambda:GetEventSourceMapping",
+          "lambda:ListEventSourceMappings"
+        ]
+        Resource = "*"
+      },
+      # SNS read permissions (required for Terraform to check existing topics)
+      {
+        Effect = "Allow"
+        Action = [
+          "sns:GetTopicAttributes",
+          "sns:ListTopics",
+          "sns:ListSubscriptionsByTopic",
+          "sns:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+      # CloudWatch read permissions (required for Terraform to check existing alarms, dashboards, etc.)
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:DescribeAlarms",
+          "cloudwatch:DescribeAlarmsForMetric",
+          "cloudwatch:GetMetricStatistics",
+          "cloudwatch:GetMetricData",
+          "cloudwatch:ListMetrics",
+          "cloudwatch:GetDashboard",
+          "cloudwatch:ListDashboards",
+          "cloudwatch:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
       # EC2 permissions - scoped to resources tagged with Project
       {
         Effect = "Allow"
