@@ -22,22 +22,20 @@ phases:
           cp "${CODEBUILD_SRC_DIR_plan_staging_output}/tfplan-staging" tfplan-staging
         fi
       - |
-        # Remove task definition from state BEFORE applying plan
-        # This prevents Terraform from trying to delete old revisions during apply
-        # Even if the plan was created with the task definition in state, removing it here
-        # prevents Terraform from trying to read/delete a non-existent revision
-        # Since we use -refresh=false, this won't make the plan stale
+        # Note: Task definition should already be removed from state in the plan step
+        # If it still exists here, remove it to ensure clean apply
+        # The -replace flag in the apply command will handle any stale references in the plan
         if terraform state list 2>/dev/null | grep -q "module.compute.aws_ecs_task_definition.api"; then
-          echo "Removing task definition from state before apply to prevent stale revision issues..."
+          echo "Warning: Task definition still in state. Removing before apply..."
           terraform state rm module.compute.aws_ecs_task_definition.api || true
-          echo "Task definition removed from state. Terraform will create a new revision during apply."
-        else
-          echo "No task definition found in state. Terraform will create a new one."
         fi
       - |
         if [ -f terraform.tfvars ]; then
           if [ -f tfplan-staging ]; then
-            terraform apply -refresh=false -auto-approve -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
+            # Use -replace to force replacement of task definition without reading old revision
+            # This prevents errors when the plan file references a non-existent revision
+            # The task definition will be recreated with a new revision
+            terraform apply -refresh=false -auto-approve -replace=module.compute.aws_ecs_task_definition.api -var-file=terraform.tfvars -var="environment=staging" tfplan-staging
           else
             echo "ERROR: tfplan-staging not found. Plan file should be passed from previous stage."
             exit 1

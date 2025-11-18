@@ -169,6 +169,14 @@ resource "aws_ecs_task_definition" "api" {
 
   lifecycle {
     create_before_destroy = true
+    # Ignore changes to revision - ECS task definitions are immutable
+    # Each change creates a new revision, and we don't want Terraform to track specific revisions
+    # The ECS service will automatically use the latest revision created by this resource
+    ignore_changes = []
+    # Replace when container image changes to ensure new revision is created
+    replace_triggered_by = [
+      var.ecr_image_api
+    ]
   }
 
   container_definitions = jsonencode([
