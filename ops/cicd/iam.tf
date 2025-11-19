@@ -577,13 +577,15 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         ]
         Resource = "*"
       },
-      # SNS read permissions (required for Terraform to check existing topics)
+      # SNS read permissions (required for Terraform to check existing topics and subscriptions)
       {
         Effect = "Allow"
         Action = [
           "sns:GetTopicAttributes",
           "sns:ListTopics",
           "sns:ListSubscriptionsByTopic",
+          "sns:GetSubscriptionAttributes",
+          "sns:ListSubscriptions",
           "sns:ListTagsForResource"
         ]
         Resource = "*"
@@ -959,6 +961,33 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
             "aws:ResourceTag/Project" = var.project_tag_name
           }
         }
+      },
+      # SNS write permissions for topics - needed for observability (scoped to project-tagged topics)
+      {
+        Effect = "Allow"
+        Action = [
+          "sns:CreateTopic",
+          "sns:DeleteTopic",
+          "sns:SetTopicAttributes",
+          "sns:TagResource",
+          "sns:UntagResource"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/Project" = var.project_tag_name
+          }
+        }
+      },
+      # SNS write permissions for subscriptions - needed for observability (subscriptions don't have tags)
+      {
+        Effect = "Allow"
+        Action = [
+          "sns:Subscribe",
+          "sns:Unsubscribe",
+          "sns:SetSubscriptionAttributes"
+        ]
+        Resource = "*"
       },
       # DynamoDB permissions for Terraform state lock table
       {
