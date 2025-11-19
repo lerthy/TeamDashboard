@@ -342,7 +342,8 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         Action = [
           "logs:DescribeLogGroups",
           "logs:DescribeLogStreams",
-          "logs:GetLogEvents"
+          "logs:GetLogEvents",
+          "logs:ListTagsForResource"
         ]
         Resource = "*"
       },
@@ -616,7 +617,23 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           }
         }
       },
-      # ECS permissions - scoped to project resources
+      # ECS read permissions (required for Terraform to check existing clusters and services)
+      {
+        Effect = "Allow"
+        Action = [
+          "ecs:DescribeClusters",
+          "ecs:ListClusters",
+          "ecs:DescribeServices",
+          "ecs:ListServices",
+          "ecs:DescribeTaskDefinition",
+          "ecs:ListTaskDefinitions",
+          "ecs:DescribeTasks",
+          "ecs:ListTasks",
+          "ecs:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+      # ECS write permissions - scoped to project resources
       {
         Effect = "Allow"
         Action = [
