@@ -167,6 +167,7 @@ resource "aws_ecs_task_definition" "api" {
   memory                   = var.api_memory
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
+  skip_destroy             = true
 
   depends_on = [
     aws_iam_role.ecs_task_execution,
@@ -281,7 +282,6 @@ resource "aws_ecs_task_definition" "api" {
 
   lifecycle {
     create_before_destroy = true
-    ignore_changes = [revision]
   }
 }
 
