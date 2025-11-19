@@ -158,6 +158,7 @@ data "aws_vpc" "main" {
 # API target group is referenced via variable: api_target_group_arn
 
 # Task Definition for API Service
+# Create task definition without immediate read-back
 resource "aws_ecs_task_definition" "api" {
   family                   = "${var.project_name}-api"
   network_mode             = "awsvpc"
@@ -277,6 +278,19 @@ resource "aws_ecs_task_definition" "api" {
       Name = "${var.project_name}-api-task"
     }
   )
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+# Use data source to wait for task definition to be available
+data "aws_ecs_task_definition" "api" {
+  task_definition = aws_ecs_task_definition.api.family
+
+  depends_on = [
+    aws_ecs_task_definition.api
+  ]
 }
 
 # Data source for current AWS region
@@ -291,7 +305,7 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.api.arn
+  task_definition = data.aws_ecs_task_definition.api.arn
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 

@@ -24,7 +24,7 @@ output "api_service_name" {
 
 output "api_task_definition_arn" {
   description = "ARN of the API task definition"
-  value       = aws_ecs_task_definition.api.arn
+  value       = data.aws_ecs_task_definition.api.arn
 }
 
 # Target groups are now in ALB module
