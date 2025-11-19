@@ -50,7 +50,26 @@ resource "aws_codepipeline" "infra_pipeline" {
     }
   }
 
-  # Stage 3: Approval
+  # Stage 3: Terraform Plan
+  stage {
+    name = "TerraformPlan"
+
+    action {
+      name             = "TerraformPlanStaging"
+      category         = "Build"
+      owner            = "AWS"
+      provider         = "CodeBuild"
+      input_artifacts  = ["source_output"]
+      output_artifacts = ["plan_output"]
+      version          = "1"
+
+      configuration = {
+        ProjectName = aws_codebuild_project.terraform_plan_staging.name
+      }
+    }
+  }
+
+  # Stage 4: Approval
   stage {
     name = "Approval"
 
@@ -67,7 +86,7 @@ resource "aws_codepipeline" "infra_pipeline" {
     }
   }
 
-  # Stage 4: Deploy to Staging
+  # Stage 5: Deploy to Staging
   stage {
     name = "DeployToStaging"
 
@@ -77,17 +96,19 @@ resource "aws_codepipeline" "infra_pipeline" {
       owner            = "AWS"
       provider         = "CodeBuild"
       # source_output contains the buildspec file and all source code
-      input_artifacts  = ["source_output"]
+      # plan_output contains the terraform plan file
+      input_artifacts  = ["source_output", "plan_output"]
       output_artifacts = ["deploy_staging_output"]
       version          = "1"
 
       configuration = {
-        ProjectName = aws_codebuild_project.terraform_apply_staging.name
+        ProjectName   = aws_codebuild_project.terraform_apply_staging.name
+        PrimarySource = "source_output"
       }
     }
   }
 
-  # Stage 5: Notify
+  # Stage 6: Notify
   stage {
     name = "Notify"
 

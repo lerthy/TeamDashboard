@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { execSync } from 'child_process';
 import routes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/logger.js';
@@ -9,6 +10,18 @@ import redisClient from './config/redis.js';
 
 // Load environment variables
 dotenv.config();
+
+// Run database migrations on startup if enabled
+if (process.env.RUN_MIGRATIONS_ON_STARTUP === 'true') {
+  try {
+    console.log('Running database migrations...');
+    execSync('npx prisma migrate deploy', { stdio: 'inherit' });
+    console.log('Database migrations completed successfully');
+  } catch (error) {
+    console.error('Failed to run database migrations:', error);
+    process.exit(1);
+  }
+}
 
 const app = express();
 const PORT = process.env.PORT || 5002;

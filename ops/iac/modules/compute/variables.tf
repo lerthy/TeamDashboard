@@ -144,6 +144,12 @@ variable "is_primary_region" {
   default     = false
 }
 
+variable "run_migrations_on_startup" {
+  description = "Run database migrations automatically on container startup"
+  type        = bool
+  default     = true
+}
+
 variable "tags" {
   description = "A map of tags to assign to the resources"
   type        = map(string)

@@ -278,6 +278,10 @@ resource "aws_ecs_task_definition" "api" {
         {
           name  = "REDIS_URL"
           value = "redis://${var.redis_endpoint}:${var.redis_port}"
+        },
+        {
+          name  = "RUN_MIGRATIONS_ON_STARTUP"
+          value = var.run_migrations_on_startup ? "true" : "false"
         }
       ]
 
