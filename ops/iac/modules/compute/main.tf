@@ -281,23 +281,8 @@ resource "aws_ecs_task_definition" "api" {
 
   lifecycle {
     create_before_destroy = true
+    ignore_changes = [revision]
   }
-}
-
-# Wait for AWS to propagate the task definition before reading it
-resource "time_sleep" "task_definition_propagation" {
-  depends_on = [aws_ecs_task_definition.api]
-  create_duration = "10s"
-}
-
-# Use data source to wait for task definition to be available
-data "aws_ecs_task_definition" "api" {
-  task_definition = aws_ecs_task_definition.api.family
-
-  depends_on = [
-    aws_ecs_task_definition.api,
-    time_sleep.task_definition_propagation
-  ]
 }
 
 # Data source for current AWS region
@@ -312,7 +297,8 @@ locals {
 resource "aws_ecs_service" "api" {
   name            = "${var.project_name}-api"
   cluster         = aws_ecs_cluster.main.id
-  task_definition = data.aws_ecs_task_definition.api.arn
+  # Use family name instead of ARN - ECS will automatically use the latest ACTIVE revision
+  task_definition = aws_ecs_task_definition.api.family
   desired_count   = local.api_desired_count
   launch_type     = "FARGATE"
 
