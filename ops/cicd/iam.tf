@@ -214,18 +214,30 @@ resource "aws_iam_role_policy" "codebuild_policy" {
       {
         Effect = "Allow"
         Action = [
+          "ecs:DescribeClusters",
+          "ecs:ListClusters",
           "ecs:DescribeServices",
+          "ecs:ListServices",
           "ecs:DescribeTaskDefinition",
+          "ecs:ListTaskDefinitions",
           "ecs:DescribeTasks",
-          "ecs:ListTasks",
-          "ecs:RegisterTaskDefinition",
+          "ecs:ListTasks"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
           "ecs:UpdateService"
         ]
-        Resource = [
-          "arn:aws:ecs:${var.aws_region}:*:cluster/${var.ecs_cluster_staging}",
-          "arn:aws:ecs:${var.aws_region}:*:service/${var.ecs_cluster_staging}/*",
-          "arn:aws:ecs:${var.aws_region}:*:task-definition/*"
+        Resource = "arn:aws:ecs:*:*:service/${var.project_name}-*/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecs:RegisterTaskDefinition"
         ]
+        Resource = "*"
       },
       {
         Effect = "Allow"
