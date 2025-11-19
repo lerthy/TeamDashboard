@@ -76,7 +76,8 @@ module "compute" {
 
   # ALB target groups
   # Web is served via S3/CloudFront, not through ALB
-  api_target_group_arn = module.alb.api_target_group_arn
+  api_target_group_arn   = module.alb.api_target_group_arn
+  alb_security_group_id  = module.alb.alb_security_group_id
 
   # Secrets Manager ARNs for IAM policy restriction
   db_username_secret_arn = module.data.db_username_secret_arn

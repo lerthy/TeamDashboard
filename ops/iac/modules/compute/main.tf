@@ -1,14 +1,205 @@
 # ============================================================================
 # Compute Module - Main Resources
 # ============================================================================
-# This module creates ECS Fargate cluster, services, task definitions,
-# security groups, and IAM roles for API service.
-# Note: Web service is deployed to S3/CloudFront, not ECS.
+# This module creates an ECS Cluster with Fargate service for the API container,
+# including IAM roles, security groups, log groups, and networking configuration.
 # ============================================================================
 
+# Data source for VPC CIDR
+data "aws_vpc" "main" {
+  id = var.vpc_id
+}
+
+# Data source for current AWS region (needed for log configuration)
+data "aws_region" "current" {}
+
+# ============================================================================
+# IAM Roles
+# ============================================================================
+
+# ECS Task Execution Role
+# This role is used by the ECS agent to pull images and write logs
+resource "aws_iam_role" "ecs_task_execution" {
+  name = "${var.project_name}-${var.environment}-ecs-task-execution-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ecs-tasks.amazonaws.com"
+        }
+      }
+    ]
+  })
+
+  tags = merge(
+    var.tags,
+    {
+      Name        = "${var.project_name}-${var.environment}-ecs-task-execution-role"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
+    }
+  )
+}
+
+# Attach managed policy for ECS task execution
+resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
+  role       = aws_iam_role.ecs_task_execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+# Additional policy for Secrets Manager access
+resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
+  name = "${var.project_name}-${var.environment}-ecs-task-execution-secrets"
+  role = aws_iam_role.ecs_task_execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = [
+          var.db_username_secret_arn,
+          var.db_password_secret_arn
+        ]
+      }
+    ]
+  })
+}
+
+# ECS Task Role
+# This role is used by the running container to access AWS services
+resource "aws_iam_role" "ecs_task" {
+  name = "${var.project_name}-${var.environment}-ecs-task-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ecs-tasks.amazonaws.com"
+        }
+      }
+    ]
+  })
+
+  tags = merge(
+    var.tags,
+    {
+      Name        = "${var.project_name}-${var.environment}-ecs-task-role"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
+    }
+  )
+}
+
+# Task role policy for Secrets Manager access (if needed by application)
+resource "aws_iam_role_policy" "ecs_task_secrets" {
+  name = "${var.project_name}-${var.environment}-ecs-task-secrets"
+  role = aws_iam_role.ecs_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = [
+          var.db_username_secret_arn,
+          var.db_password_secret_arn
+        ]
+      }
+    ]
+  })
+}
+
+# ============================================================================
+# Security Group
+# ============================================================================
+
+# Security Group for ECS Tasks
+resource "aws_security_group" "ecs" {
+  name        = "${var.project_name}-${var.environment}-ecs-sg"
+  description = "Security group for ECS tasks"
+  vpc_id      = var.vpc_id
+
+  # Inbound: Allow traffic from ALB on API port
+  ingress {
+    description     = "Allow inbound from ALB"
+    from_port       = var.api_port
+    to_port         = var.api_port
+    protocol        = "tcp"
+    security_groups = [var.alb_security_group_id]
+  }
+
+  # Outbound: Allow HTTPS to ECR, Secrets Manager, CloudWatch Logs
+  egress {
+    description = "Allow HTTPS outbound"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Outbound: Allow traffic to RDS and ElastiCache within VPC
+  egress {
+    description = "Allow database and cache access within VPC"
+    from_port   = 0
+    to_port     = 65535
+    protocol    = "tcp"
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
+  }
+
+  tags = merge(
+    var.tags,
+    {
+      Name        = "${var.project_name}-${var.environment}-ecs-sg"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
+    }
+  )
+}
+
+# ============================================================================
+# CloudWatch Log Group
+# ============================================================================
+
+resource "aws_cloudwatch_log_group" "api" {
+  name              = "/ecs/${var.project_name}-${var.environment}-api"
+  retention_in_days = var.log_retention_days
+
+  tags = merge(
+    var.tags,
+    {
+      Name        = "${var.project_name}-${var.environment}-api-logs"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
+    }
+  )
+}
+
+# ============================================================================
 # ECS Cluster
+# ============================================================================
+
 resource "aws_ecs_cluster" "main" {
-  name = "${var.project_name}-cluster"
+  name = "${var.project_name}-${var.environment}-cluster"
 
   setting {
     name  = "containerInsights"
@@ -18,172 +209,86 @@ resource "aws_ecs_cluster" "main" {
   tags = merge(
     var.tags,
     {
-      Name = "${var.project_name}-cluster"
+      Name        = "${var.project_name}-${var.environment}-cluster"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
     }
   )
 }
 
-# CloudWatch Log Group for API Service
-resource "aws_cloudwatch_log_group" "api" {
-  name              = "/aws/app/${var.environment}"
-  retention_in_days = var.log_retention_days
+# ============================================================================
+# ECS Task Definition
+# ============================================================================
 
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-api-logs"
-    }
-  )
-}
-
-# IAM Role for ECS Task Execution
-resource "aws_iam_role" "ecs_task_execution" {
-  name = "${var.project_name}-ecs-task-execution-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-      }
-    ]
-  })
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-ecs-task-execution-role"
-    }
-  )
-}
-
-# Attach AWS managed policy for ECS task execution
-resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
-  role       = aws_iam_role.ecs_task_execution.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
-}
-
-# Additional policy for Secrets Manager access
-resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
-  name = "${var.project_name}-ecs-task-execution-secrets"
-  role = aws_iam_role.ecs_task_execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = concat(
-      var.db_username_secret_arn != null && var.db_password_secret_arn != null ? [
-        {
-          Effect = "Allow"
-          Action = [
-            "secretsmanager:GetSecretValue",
-            "secretsmanager:DescribeSecret"
-          ]
-          Resource = [
-            var.db_username_secret_arn,
-            var.db_password_secret_arn
-          ]
-        }
-      ] : []
-    )
-  })
-}
-
-# IAM Role for ECS Task (application-specific permissions)
-resource "aws_iam_role" "ecs_task" {
-  name = "${var.project_name}-ecs-task-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-      }
-    ]
-  })
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-ecs-task-role"
-    }
-  )
-}
-
-# Security Group for ECS Tasks
-resource "aws_security_group" "ecs" {
-  name        = "${var.project_name}-ecs-sg"
-  description = "Security group for ECS Fargate tasks"
-  vpc_id      = var.vpc_id
-
-  # Allow inbound from ALB for API service
-  ingress {
-    description = "Allow API port from VPC"
-    from_port   = 5002
-    to_port     = 5002
-    protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.main.cidr_block]
-  }
-
-  # Allow all outbound traffic
-  egress {
-    description = "Allow all outbound"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(
-    var.tags,
-    {
-      Name = "${var.project_name}-ecs-sg"
-    }
-  )
-}
-
-# Data source to get VPC CIDR
-data "aws_vpc" "main" {
-  id = var.vpc_id
-}
-
-# Target groups are now created in the ALB module
-# API target group is referenced via variable: api_target_group_arn
-
-# Task Definition for API Service
-# Create task definition without immediate read-back
 resource "aws_ecs_task_definition" "api" {
-  family                   = "${var.project_name}-api"
-  network_mode             = "awsvpc"
+  family                   = "${var.project_name}-${var.environment}-api"
   requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
   cpu                      = var.api_cpu
   memory                   = var.api_memory
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
-  skip_destroy             = true
-
-  depends_on = [
-    aws_iam_role.ecs_task_execution,
-    aws_iam_role.ecs_task,
-  ]
 
   container_definitions = jsonencode([
     {
-      name      = "api"
-      image     = var.ecr_image_api
-      essential = true
+      name  = "api"
+      image = var.ecr_image_api
 
       portMappings = [
         {
-          containerPort = 5002
+          containerPort = var.api_port
           protocol      = "tcp"
+        }
+      ]
+
+      environment = [
+        {
+          name  = "PORT"
+          value = tostring(var.api_port)
+        },
+        {
+          name  = "NODE_ENV"
+          value = var.node_env
+        },
+        {
+          name  = "CORS_ORIGIN"
+          value = var.cors_origin != null ? var.cors_origin : ""
+        },
+        {
+          name  = "JWT_SECRET"
+          value = var.jwt_secret != null ? var.jwt_secret : ""
+        },
+        {
+          name  = "JWT_EXPIRES_IN"
+          value = var.jwt_expires_in
+        },
+        {
+          name  = "DB_HOST"
+          value = var.rds_endpoint
+        },
+        {
+          name  = "DB_PORT"
+          value = tostring(var.rds_port)
+        },
+        {
+          name  = "DB_NAME"
+          value = var.db_name
+        },
+        {
+          name  = "REDIS_URL"
+          value = "redis://${var.redis_endpoint}:${var.redis_port}"
+        }
+      ]
+
+      secrets = [
+        {
+          name      = "DB_USERNAME"
+          valueFrom = var.db_username_secret_arn
+        },
+        {
+          name      = "DB_PASSWORD"
+          valueFrom = var.db_password_secret_arn
         }
       ]
 
@@ -191,192 +296,69 @@ resource "aws_ecs_task_definition" "api" {
         logDriver = "awslogs"
         options = {
           "awslogs-group"         = aws_cloudwatch_log_group.api.name
-          "awslogs-region"        = data.aws_region.current.name
+          "awslogs-region"       = data.aws_region.current.name
           "awslogs-stream-prefix" = "ecs"
         }
       }
 
-      environment = concat(
-        var.cors_origin != null ? [
-          {
-            name  = "CORS_ORIGIN"
-            value = var.cors_origin
-          }
-        ] : [],
-        var.rds_endpoint != null && var.db_name != null ? [
-          {
-            name  = "DB_HOST"
-            value = var.rds_endpoint
-          },
-          {
-            name  = "DB_PORT"
-            value = tostring(var.rds_port)
-          },
-          {
-            name  = "DB_NAME"
-            value = var.db_name
-          }
-        ] : [],
-        var.redis_endpoint != null ? [
-          {
-            name  = "REDIS_URL"
-            value = "redis://${var.redis_endpoint}:${var.redis_port}"
-          }
-        ] : [],
-        var.jwt_secret != null ? [
-          {
-            name  = "JWT_SECRET"
-            value = var.jwt_secret
-          }
-        ] : [],
-        [
-          {
-            name  = "JWT_EXPIRES_IN"
-            value = var.jwt_expires_in
-          },
-          {
-            name  = "NODE_ENV"
-            value = var.node_env
-          },
-          {
-            name  = "PORT"
-            value = tostring(var.api_port)
-          }
-        ]
-      )
-
-      secrets = concat(
-        var.db_username_secret_arn != null ? [
-          {
-            name      = "DB_USERNAME"
-            valueFrom = "${var.db_username_secret_arn}:username::"
-          }
-        ] : [],
-        var.db_password_secret_arn != null ? [
-          {
-            name      = "DB_PASSWORD"
-            valueFrom = "${var.db_password_secret_arn}:password::"
-          }
-        ] : []
-      )
-
       healthCheck = {
-        command = [
-          "CMD-SHELL",
-          "node -e \"require('http').get('http://localhost:5002/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})\""
-        ]
+        command     = ["CMD-SHELL", "node -e \"require('http').get('http://localhost:${var.api_port}/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})\""]
         interval    = 30
-        timeout     = 3
+        timeout     = 5
         retries     = 3
-        startPeriod = 10
+        startPeriod = 60
       }
+
+      essential = true
     }
   ])
 
   tags = merge(
     var.tags,
     {
-      Name = "${var.project_name}-api-task"
+      Name        = "${var.project_name}-${var.environment}-api-task"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
     }
   )
-
-  lifecycle {
-    create_before_destroy = true
-  }
 }
 
-# Data source for current AWS region
-data "aws_region" "current" {}
-
-# ECS Service for API
-# Use full desired count for primary region, minimal (1) for warm-standby secondary region
-locals {
-  api_desired_count = var.is_primary_region ? var.api_desired_count : 1
-}
+# ============================================================================
+# ECS Service
+# ============================================================================
 
 resource "aws_ecs_service" "api" {
-  name            = "${var.project_name}-api"
+  name            = "${var.project_name}-${var.environment}-api-service"
   cluster         = aws_ecs_cluster.main.id
-  # Use family name instead of ARN - ECS will automatically use the latest ACTIVE revision
-  task_definition = aws_ecs_task_definition.api.family
-  desired_count   = local.api_desired_count
+  task_definition = aws_ecs_task_definition.api.arn
+  desired_count   = var.api_desired_count
   launch_type     = "FARGATE"
-
-  depends_on = [
-    aws_ecs_task_definition.api,
-    aws_iam_role_policy_attachment.ecs_task_execution,
-    aws_iam_role_policy.ecs_task_execution_secrets,
-  ]
+  platform_version = "LATEST"
 
   network_configuration {
     subnets          = var.private_subnets
-    security_groups  = [aws_security_group.ecs.id]
+    security_groups   = [aws_security_group.ecs.id]
     assign_public_ip = false
   }
 
-  dynamic "load_balancer" {
-    for_each = var.api_target_group_arn != null ? [1] : []
-    content {
-      target_group_arn = var.api_target_group_arn
-      container_name   = "api"
-      container_port   = 5002
-    }
+  load_balancer {
+    target_group_arn = var.api_target_group_arn
+    container_name   = "api"
+    container_port   = var.api_port
   }
+
+  depends_on = [
+    aws_ecs_task_definition.api
+  ]
 
   tags = merge(
     var.tags,
     {
-      Name = "${var.project_name}-api-service"
+      Name        = "${var.project_name}-${var.environment}-api-service"
+      Project     = var.project_name
+      ManagedBy   = "Terraform"
+      Environment = var.environment
     }
   )
-
-  lifecycle {
-    ignore_changes = [desired_count, task_definition]
-  }
 }
-
-# Auto-scaling configuration for ECS service
-resource "aws_appautoscaling_target" "api" {
-  max_capacity       = var.is_primary_region ? var.api_desired_count * 4 : var.api_desired_count * 4
-  min_capacity       = local.api_desired_count
-  resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.api.name}"
-  scalable_dimension = "ecs:service:DesiredCount"
-  service_namespace  = "ecs"
-}
-
-# Auto-scaling policy - CPU-based scaling
-resource "aws_appautoscaling_policy" "api_cpu" {
-  name               = "${var.project_name}-api-cpu-autoscaling"
-  policy_type        = "TargetTrackingScaling"
-  resource_id        = aws_appautoscaling_target.api.resource_id
-  scalable_dimension = aws_appautoscaling_target.api.scalable_dimension
-  service_namespace  = aws_appautoscaling_target.api.service_namespace
-
-  target_tracking_scaling_policy_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ECSServiceAverageCPUUtilization"
-    }
-    target_value       = 70.0
-    scale_in_cooldown  = 300
-    scale_out_cooldown = 60
-  }
-}
-
-# Auto-scaling policy - Memory-based scaling
-resource "aws_appautoscaling_policy" "api_memory" {
-  name               = "${var.project_name}-api-memory-autoscaling"
-  policy_type        = "TargetTrackingScaling"
-  resource_id        = aws_appautoscaling_target.api.resource_id
-  scalable_dimension = aws_appautoscaling_target.api.scalable_dimension
-  service_namespace  = aws_appautoscaling_target.api.service_namespace
-
-  target_tracking_scaling_policy_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ECSServiceAverageMemoryUtilization"
-    }
-    target_value       = 80.0
-    scale_in_cooldown  = 300
-    scale_out_cooldown = 60
-  }
-}
-

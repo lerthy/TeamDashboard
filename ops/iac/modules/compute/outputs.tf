@@ -12,32 +12,28 @@ output "cluster_arn" {
   value       = aws_ecs_cluster.main.arn
 }
 
-output "api_service_arn" {
-  description = "ARN of the API ECS service"
-  value       = aws_ecs_service.api.id
-}
-
 output "api_service_name" {
-  description = "Name of the API ECS service"
+  description = "Name of the ECS API service"
   value       = aws_ecs_service.api.name
 }
 
-output "api_task_definition_arn" {
-  description = "ARN of the API task definition"
-  value       = aws_ecs_task_definition.api.arn
+output "api_service_id" {
+  description = "ID of the ECS API service"
+  value       = aws_ecs_service.api.id
 }
 
-# Target groups are now in ALB module
-# Removed api_target_group_arn output to break circular dependency
-# Use module.alb.api_target_group_arn directly instead
-
 output "ecs_security_group_id" {
-  description = "ID of the ECS security group (for ALB integration)"
+  description = "Security group ID for ECS tasks"
   value       = aws_security_group.ecs.id
 }
 
 output "ecs_task_execution_role_arn" {
   description = "ARN of the ECS task execution role"
   value       = aws_iam_role.ecs_task_execution.arn
+}
+
+output "ecs_task_role_arn" {
+  description = "ARN of the ECS task role"
+  value       = aws_iam_role.ecs_task.arn
 }
 
