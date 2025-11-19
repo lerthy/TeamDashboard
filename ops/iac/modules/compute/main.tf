@@ -284,12 +284,19 @@ resource "aws_ecs_task_definition" "api" {
   }
 }
 
+# Wait for AWS to propagate the task definition before reading it
+resource "time_sleep" "task_definition_propagation" {
+  depends_on = [aws_ecs_task_definition.api]
+  create_duration = "10s"
+}
+
 # Use data source to wait for task definition to be available
 data "aws_ecs_task_definition" "api" {
   task_definition = aws_ecs_task_definition.api.family
 
   depends_on = [
-    aws_ecs_task_definition.api
+    aws_ecs_task_definition.api,
+    time_sleep.task_definition_propagation
   ]
 }
 
