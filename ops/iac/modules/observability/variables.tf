@@ -62,6 +62,12 @@ variable "elasticache_replication_group_id" {
   type        = string
 }
 
+variable "elasticache_cache_cluster_id" {
+  description = "ElastiCache cache cluster ID (for CloudWatch metrics)"
+  type        = string
+  default     = null
+}
+
 # SNS Topic
 variable "sns_topic_arn" {
   description = "ARN of the SNS topic for alarm notifications (optional, will create if not provided and create_sns_topic is true)"

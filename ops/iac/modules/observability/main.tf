@@ -39,6 +39,11 @@ resource "aws_sns_topic_subscription" "email_subscriptions" {
 # Local value for SNS topic ARN (use created topic or provided one)
 locals {
   sns_topic_arn = var.sns_topic_arn != null ? var.sns_topic_arn : (var.create_sns_topic ? aws_sns_topic.alarm_notifications[0].arn : null)
+  
+  # Extract ALB LoadBalancer dimension suffix (app/name/id) from ARN
+  # ALB ARN format: arn:aws:elasticloadbalancing:region:account-id:loadbalancer/app/name/id
+  alb_arn_parts = split("/", var.alb_arn)
+  alb_suffix    = join("/", slice(local.alb_arn_parts, length(local.alb_arn_parts) - 3, length(local.alb_arn_parts)))
 }
 
 # ============================================================================
@@ -79,11 +84,11 @@ resource "aws_cloudwatch_dashboard" "main" {
 
         properties = {
           metrics = [
-            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1], { "stat" = "Sum" }],
-            [".", "TargetResponseTime", ".", split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1], { "stat" = "Average" }],
-            [".", "HTTPCode_Target_2XX_Count", ".", split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1], { "stat" = "Sum" }],
-            [".", "HTTPCode_Target_4XX_Count", ".", split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1], { "stat" = "Sum" }],
-            [".", "HTTPCode_Target_5XX_Count", ".", split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1], { "stat" = "Sum" }]
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", local.alb_suffix, { "stat" = "Sum" }],
+            [".", "TargetResponseTime", ".", local.alb_suffix, { "stat" = "Average" }],
+            [".", "HTTPCode_Target_2XX_Count", ".", local.alb_suffix, { "stat" = "Sum" }],
+            [".", "HTTPCode_Target_4XX_Count", ".", local.alb_suffix, { "stat" = "Sum" }],
+            [".", "HTTPCode_Target_5XX_Count", ".", local.alb_suffix, { "stat" = "Sum" }]
           ]
           period = 300
           stat   = "Average"
@@ -124,10 +129,10 @@ resource "aws_cloudwatch_dashboard" "main" {
 
         properties = {
           metrics = [
-            ["AWS/ElastiCache", "CPUUtilization", "ReplicationGroupId", var.elasticache_replication_group_id, { "stat" = "Average" }],
-            [".", "NetworkBytesIn", ".", var.elasticache_replication_group_id, { "stat" = "Sum" }],
-            [".", "NetworkBytesOut", ".", var.elasticache_replication_group_id, { "stat" = "Sum" }],
-            [".", "Evictions", ".", var.elasticache_replication_group_id, { "stat" = "Sum" }]
+            ["AWS/ElastiCache", "CPUUtilization", "CacheClusterId", var.elasticache_cache_cluster_id != null ? var.elasticache_cache_cluster_id : var.elasticache_replication_group_id, { "stat" = "Average" }],
+            ["AWS/ElastiCache", "NetworkBytesIn", "CacheClusterId", var.elasticache_cache_cluster_id != null ? var.elasticache_cache_cluster_id : var.elasticache_replication_group_id, { "stat" = "Sum" }],
+            ["AWS/ElastiCache", "NetworkBytesOut", "CacheClusterId", var.elasticache_cache_cluster_id != null ? var.elasticache_cache_cluster_id : var.elasticache_replication_group_id, { "stat" = "Sum" }],
+            ["AWS/ElastiCache", "Evictions", "CacheClusterId", var.elasticache_cache_cluster_id != null ? var.elasticache_cache_cluster_id : var.elasticache_replication_group_id, { "stat" = "Sum" }]
           ]
           period = 300
           stat   = "Average"
@@ -145,8 +150,8 @@ resource "aws_cloudwatch_dashboard" "main" {
 
         properties = {
           metrics = [
-            ["AWS/ElastiCache", "CacheHits", "ReplicationGroupId", var.elasticache_replication_group_id, { "stat" = "Sum", "id" = "m1" }],
-            [".", "CacheMisses", ".", var.elasticache_replication_group_id, { "stat" = "Sum", "id" = "m2" }],
+            ["AWS/ElastiCache", "CacheHits", "CacheClusterId", var.elasticache_cache_cluster_id != null ? var.elasticache_cache_cluster_id : var.elasticache_replication_group_id, { "stat" = "Sum", "id" = "m1" }],
+            ["AWS/ElastiCache", "CacheMisses", "CacheClusterId", var.elasticache_cache_cluster_id != null ? var.elasticache_cache_cluster_id : var.elasticache_replication_group_id, { "stat" = "Sum", "id" = "m2" }],
             [{ "expression" = "(m1/(m1+m2))*100", "label" = "Cache Hit Ratio (%)", "id" = "e1" }]
           ]
           period = 300
@@ -252,7 +257,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx_errors" {
       period      = 300
       stat        = "Sum"
       dimensions = {
-        LoadBalancer = split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1]
+        LoadBalancer = local.alb_suffix
       }
     }
   }
@@ -265,7 +270,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx_errors" {
       period      = 300
       stat        = "Sum"
       dimensions = {
-        LoadBalancer = split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1]
+        LoadBalancer = local.alb_suffix
       }
     }
   }
@@ -293,7 +298,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_high_response_time" {
   alarm_actions       = local.sns_topic_arn != null ? [local.sns_topic_arn] : []
 
   dimensions = {
-    LoadBalancer = split("/", var.alb_arn)[length(split("/", var.alb_arn)) - 1]
+    LoadBalancer = local.alb_suffix
   }
 
   tags = merge(

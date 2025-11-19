@@ -23,8 +23,8 @@ output "rds_arn" {
 }
 
 output "rds_id" {
-  description = "RDS instance ID"
-  value       = var.is_primary_region ? aws_db_instance.main[0].id : null
+  description = "RDS instance ID (identifier for CloudWatch metrics)"
+  value       = var.is_primary_region ? aws_db_instance.main[0].identifier : null
 }
 
 output "rds_security_group_id" {
@@ -65,6 +65,13 @@ output "elasticache_security_group_id" {
 output "elasticache_replication_group_id" {
   description = "ElastiCache replication group ID"
   value       = var.is_primary_region && length(aws_elasticache_replication_group.main) > 0 ? aws_elasticache_replication_group.main[0].replication_group_id : null
+}
+
+output "elasticache_cache_cluster_id" {
+  description = "ElastiCache cache cluster ID (for CloudWatch metrics)"
+  # For single-node Redis, the cache cluster ID is typically {replication-group-id}-001
+  # We'll use a data source to get the actual cache cluster ID
+  value = var.is_primary_region && length(aws_elasticache_replication_group.main) > 0 ? "${aws_elasticache_replication_group.main[0].replication_group_id}-001" : null
 }
 
 output "db_username_secret_arn" {

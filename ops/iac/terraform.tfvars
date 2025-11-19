@@ -173,6 +173,14 @@ alb_name                  = "team-project-dashboard-alb"
 alb_api_target_port       = 5002
 alb_health_check_path_api = "/health"
 
+# ============================================================================
+# Observability Configuration
+# ============================================================================
+
+# SNS Email Notifications for CloudWatch Alarms
+sns_notification_emails = [
+  "lerdi890@gmail.com"
+]
 
 # ============================================================================
 # Application Configuration

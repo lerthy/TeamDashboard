@@ -300,6 +300,7 @@ module "observability" {
 
   # ElastiCache Resources
   elasticache_replication_group_id = module.data.elasticache_replication_group_id
+  elasticache_cache_cluster_id     = module.data.elasticache_cache_cluster_id
 
   # SNS Topic
   sns_topic_arn           = var.sns_topic_arn
