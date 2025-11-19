@@ -645,7 +645,35 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         ]
         Resource = "*"
       },
-      # ECS write permissions - scoped to project resources
+      # ECS cluster management (required for Terraform to manage clusters)
+      # Using ARN patterns instead of tag conditions for reliability
+      {
+        Effect = "Allow"
+        Action = [
+          "ecs:CreateCluster",
+          "ecs:UpdateCluster",
+          "ecs:DeleteCluster",
+          "ecs:TagResource",
+          "ecs:UntagResource",
+          "ecs:PutClusterCapacityProviders",
+          "ecs:UpdateClusterSettings"
+        ]
+        Resource = "arn:aws:ecs:*:*:cluster/${var.project_name}-*"
+      },
+      # ECS service management (required for Terraform to manage services)
+      # Using ARN patterns instead of tag conditions for reliability
+      {
+        Effect = "Allow"
+        Action = [
+          "ecs:CreateService",
+          "ecs:UpdateService",
+          "ecs:DeleteService",
+          "ecs:TagResource",
+          "ecs:UntagResource"
+        ]
+        Resource = "arn:aws:ecs:*:*:service/${var.project_name}-*/*"
+      },
+      # ECS write permissions - scoped to project resources (fallback for other operations)
       {
         Effect = "Allow"
         Action = [
