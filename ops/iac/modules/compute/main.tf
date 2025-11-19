@@ -308,7 +308,7 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           name  = "AWS_XRAY_DAEMON_ADDRESS"
-          value = "xray-daemon:2000"
+          value = "127.0.0.1:2000"
         }
       ]
 
