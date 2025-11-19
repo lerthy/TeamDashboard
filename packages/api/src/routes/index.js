@@ -26,20 +26,28 @@ router.get('/test-connections', async (req, res) => {
     timestamp: new Date().toISOString()
   };
 
-  // Test database connection
+  // Test database connection with timeout
   try {
     const prisma = (await import('../config/database.js')).default;
-    await prisma.$queryRaw`SELECT 1`;
+    const dbPromise = prisma.$queryRaw`SELECT 1`;
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Database connection timeout (5s)')), 5000)
+    );
+    await Promise.race([dbPromise, timeoutPromise]);
     results.database.connected = true;
   } catch (error) {
     results.database.error = error.message;
     console.error('Database connection test failed:', error);
   }
 
-  // Test Redis connection
+  // Test Redis connection with timeout
   try {
     const redisClient = (await import('../config/redis.js')).default;
-    const pingResult = await redisClient.ping();
+    const redisPromise = redisClient.ping();
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Redis connection timeout (3s)')), 3000)
+    );
+    const pingResult = await Promise.race([redisPromise, timeoutPromise]);
     results.redis.connected = pingResult === 'PONG';
   } catch (error) {
     results.redis.error = error.message;

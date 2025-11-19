@@ -8,15 +8,19 @@ export const getAllProjects = async (req, res, next) => {
     const userId = req.user.id;
     const cacheKey = `projects:user:${userId}`;
 
-    // Try to get from cache
+    // Try to get from cache with timeout
     try {
-      const cached = await redisClient.get(cacheKey);
+      const cachePromise = redisClient.get(cacheKey);
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Redis operation timeout')), 2000)
+      );
+      const cached = await Promise.race([cachePromise, timeoutPromise]);
       if (cached) {
         console.log('Cache hit for projects list');
         return res.json(JSON.parse(cached));
       }
     } catch (redisError) {
-      console.error('Redis error:', redisError);
+      console.error('Redis error (continuing without cache):', redisError.message);
       // Continue without cache
     }
 
@@ -73,12 +77,16 @@ export const getAllProjects = async (req, res, next) => {
 
     const response = { projects };
 
-    // Cache the result
+    // Cache the result with timeout
     try {
-      await redisClient.setEx(cacheKey, CACHE_TTL, JSON.stringify(response));
+      const cachePromise = redisClient.setEx(cacheKey, CACHE_TTL, JSON.stringify(response));
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Redis operation timeout')), 2000)
+      );
+      await Promise.race([cachePromise, timeoutPromise]);
       console.log('Cached projects list');
     } catch (redisError) {
-      console.error('Redis cache error:', redisError);
+      console.error('Redis cache error (non-critical):', redisError.message);
     }
 
     res.json(response);
@@ -152,7 +160,8 @@ export const createProject = async (req, res, next) => {
       return res.status(400).json({ message: 'Project name is required' });
     }
 
-    const project = await prisma.project.create({
+    // Create project with timeout
+    const createPromise = prisma.project.create({
       data: {
         name,
         description,
@@ -187,12 +196,22 @@ export const createProject = async (req, res, next) => {
       },
     });
 
-    // Invalidate cache
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Database operation timeout (8s)')), 8000)
+    );
+
+    const project = await Promise.race([createPromise, timeoutPromise]);
+
+    // Invalidate cache with timeout
     try {
       const cacheKey = `projects:user:${userId}`;
-      await redisClient.del(cacheKey);
+      const delPromise = redisClient.del(cacheKey);
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Redis operation timeout')), 2000)
+      );
+      await Promise.race([delPromise, timeoutPromise]);
     } catch (redisError) {
-      console.error('Redis cache invalidation error:', redisError);
+      console.error('Redis cache invalidation error (non-critical):', redisError.message);
     }
 
     res.status(201).json({ project });
@@ -222,12 +241,16 @@ export const deleteProject = async (req, res, next) => {
       where: { id },
     });
 
-    // Invalidate cache
+    // Invalidate cache with timeout
     try {
       const cacheKey = `projects:user:${userId}`;
-      await redisClient.del(cacheKey);
+      const delPromise = redisClient.del(cacheKey);
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Redis operation timeout')), 2000)
+      );
+      await Promise.race([delPromise, timeoutPromise]);
     } catch (redisError) {
-      console.error('Redis cache invalidation error:', redisError);
+      console.error('Redis cache invalidation error (non-critical):', redisError.message);
     }
 
     res.json({ message: 'Project deleted successfully' });

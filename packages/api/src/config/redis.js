@@ -53,10 +53,10 @@ const connectRedis = async () => {
     let retries = 0;
 
     while (retries < maxRetries && !isConnected) {
-      try {
+    try {
         if (!redisClient.isOpen) {
-          await redisClient.connect();
-          isConnected = true;
+      await redisClient.connect();
+      isConnected = true;
           console.log('Redis Client: Successfully connected');
           connectionPromise = null;
           return;
@@ -89,19 +89,33 @@ const connectRedis = async () => {
 const ensureConnected = async () => {
   if (!isConnected && !redisClient.isOpen) {
     try {
-      await connectRedis();
+      // Add timeout to prevent hanging
+      const connectPromise = connectRedis();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Redis connection timeout')), 5000)
+      );
+      await Promise.race([connectPromise, timeoutPromise]);
     } catch (err) {
       // If connection fails, don't block - operations will fail gracefully
       console.warn('Redis connection not available, operation will fail:', err.message);
+      throw err;
     }
   }
 };
 
-// Wrapper methods that ensure connection
+// Wrapper methods that ensure connection with fast failure
 const redisWrapper = {
   get: async (key) => {
-    await ensureConnected();
     try {
+      // Fast check - if not connected and not open, fail immediately
+      if (!redisClient.isOpen && !isConnected) {
+        // Try to connect with timeout, but fail fast
+        try {
+          await ensureConnected();
+        } catch (err) {
+          throw new Error('Redis not available');
+        }
+      }
       if (!redisClient.isOpen) {
         throw new Error('Redis not connected');
       }
@@ -112,8 +126,14 @@ const redisWrapper = {
     }
   },
   setEx: async (key, seconds, value) => {
-    await ensureConnected();
     try {
+      if (!redisClient.isOpen && !isConnected) {
+        try {
+          await ensureConnected();
+        } catch (err) {
+          throw new Error('Redis not available');
+        }
+      }
       if (!redisClient.isOpen) {
         throw new Error('Redis not connected');
       }
@@ -124,8 +144,14 @@ const redisWrapper = {
     }
   },
   del: async (key) => {
-    await ensureConnected();
     try {
+      if (!redisClient.isOpen && !isConnected) {
+        try {
+          await ensureConnected();
+        } catch (err) {
+          throw new Error('Redis not available');
+        }
+      }
       if (!redisClient.isOpen) {
         throw new Error('Redis not connected');
       }
@@ -136,8 +162,14 @@ const redisWrapper = {
     }
   },
   ping: async () => {
-    await ensureConnected();
     try {
+      if (!redisClient.isOpen && !isConnected) {
+        try {
+          await ensureConnected();
+        } catch (err) {
+          throw new Error('Redis not available');
+        }
+      }
       if (!redisClient.isOpen) {
         throw new Error('Redis not connected');
       }
