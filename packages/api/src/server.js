@@ -23,18 +23,26 @@ if (process.env.RUN_MIGRATIONS_ON_STARTUP === 'true') {
   }
 }
 
-// Initialize Redis connection before starting server
-const initializeRedis = async () => {
-  try {
-    await redisClient.ping();
-    console.log('Redis connection verified');
-  } catch (error) {
-    console.warn('Redis connection not available, continuing without cache:', error.message);
-  }
-};
-
 const app = express();
 const PORT = process.env.PORT || 5002;
+
+// Initialize Redis connection in background (non-blocking)
+// Server will start immediately, Redis will connect asynchronously
+const initializeRedis = async () => {
+  try {
+    // Give Redis a moment to connect, but don't block server startup
+    setTimeout(async () => {
+      try {
+        await redisClient.ping();
+        console.log('Redis connection verified');
+      } catch (error) {
+        console.warn('Redis connection not available, continuing without cache:', error.message);
+      }
+    }, 1000);
+  } catch (error) {
+    console.warn('Redis initialization error:', error.message);
+  }
+};
 
 // CORS configuration
 // Support multiple origins (comma-separated) or single origin
@@ -107,20 +115,14 @@ const shutdown = async () => {
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
-// Start server after Redis initialization
-const startServer = async () => {
-  // Initialize Redis connection
-  await initializeRedis();
-
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-    console.log(`Health check: http://localhost:${PORT}/health`);
-  });
-};
-
-startServer().catch((error) => {
-  console.error('Failed to start server:', error);
-  process.exit(1);
+// Start server immediately (don't wait for Redis)
+// Redis will connect in the background
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`Health check: http://localhost:${PORT}/health`);
+  
+  // Initialize Redis connection in background (non-blocking)
+  initializeRedis();
 });
 

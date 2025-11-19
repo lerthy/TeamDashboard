@@ -88,7 +88,12 @@ const connectRedis = async () => {
 // Ensure connection is established before operations
 const ensureConnected = async () => {
   if (!isConnected && !redisClient.isOpen) {
-    await connectRedis();
+    try {
+      await connectRedis();
+    } catch (err) {
+      // If connection fails, don't block - operations will fail gracefully
+      console.warn('Redis connection not available, operation will fail:', err.message);
+    }
   }
 };
 
@@ -97,36 +102,48 @@ const redisWrapper = {
   get: async (key) => {
     await ensureConnected();
     try {
+      if (!redisClient.isOpen) {
+        throw new Error('Redis not connected');
+      }
       return await redisClient.get(key);
     } catch (err) {
-      console.error('Redis GET error:', err);
+      console.error('Redis GET error:', err.message);
       throw err;
     }
   },
   setEx: async (key, seconds, value) => {
     await ensureConnected();
     try {
+      if (!redisClient.isOpen) {
+        throw new Error('Redis not connected');
+      }
       return await redisClient.setEx(key, seconds, value);
     } catch (err) {
-      console.error('Redis SETEX error:', err);
+      console.error('Redis SETEX error:', err.message);
       throw err;
     }
   },
   del: async (key) => {
     await ensureConnected();
     try {
+      if (!redisClient.isOpen) {
+        throw new Error('Redis not connected');
+      }
       return await redisClient.del(key);
     } catch (err) {
-      console.error('Redis DEL error:', err);
+      console.error('Redis DEL error:', err.message);
       throw err;
     }
   },
   ping: async () => {
     await ensureConnected();
     try {
+      if (!redisClient.isOpen) {
+        throw new Error('Redis not connected');
+      }
       return await redisClient.ping();
     } catch (err) {
-      console.error('Redis PING error:', err);
+      console.error('Redis PING error:', err.message);
       throw err;
     }
   },
