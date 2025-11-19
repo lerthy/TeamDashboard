@@ -26,10 +26,32 @@ if (process.env.RUN_MIGRATIONS_ON_STARTUP === 'true') {
 const app = express();
 const PORT = process.env.PORT || 5002;
 
+// CORS configuration
+// Support multiple origins (comma-separated) or single origin
+const getCorsOrigin = () => {
+  const corsOrigin = process.env.CORS_ORIGIN;
+  
+  if (!corsOrigin || corsOrigin.trim() === '') {
+    return 'http://localhost:5001';
+  }
+  
+  // If comma-separated, return array of origins
+  if (corsOrigin.includes(',')) {
+    return corsOrigin.split(',').map(origin => origin.trim());
+  }
+  
+  return corsOrigin.trim();
+};
+
+const corsOrigin = getCorsOrigin();
+console.log('CORS Origin configured:', corsOrigin);
+
 // Middleware
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5001',
+  origin: corsOrigin,
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

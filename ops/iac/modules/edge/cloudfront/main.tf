@@ -203,7 +203,9 @@ resource "aws_cloudfront_distribution" "main" {
 
     forwarded_values {
       query_string = true
-      headers      = ["Host", "CloudFront-Forwarded-Proto", "X-Forwarded-For", "X-Forwarded-Host"]
+      # Forward Authorization header for JWT authentication
+      # Forward other headers for proper request handling
+      headers = ["Host", "CloudFront-Forwarded-Proto", "X-Forwarded-For", "X-Forwarded-Host", "Authorization", "Content-Type"]
 
       cookies {
         forward = "all"
