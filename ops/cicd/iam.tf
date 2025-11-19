@@ -633,11 +633,12 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
         ]
         Resource = "*"
       },
-      # ECS task definition management (required for Terraform to deregister task definitions)
+      # ECS task definition management (required for Terraform to register/deregister task definitions)
       # Task definitions don't support resource-based conditions, so we allow this for all
       {
         Effect = "Allow"
         Action = [
+          "ecs:RegisterTaskDefinition",
           "ecs:DeregisterTaskDefinition"
         ]
         Resource = "*"
