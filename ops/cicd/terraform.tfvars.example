@@ -21,10 +21,12 @@ ecr_repository_api = "team-project-dashboard-api"
 ecr_repository_web  = "team-project-dashboard-web"
 
 # ECS Cluster Names
-ecs_cluster_staging = "team-project-dashboard-staging"
+# Format: ${project_name}-${environment}-cluster
+ecs_cluster_staging = "team-project-dashboard-staging-cluster"
 
 # ECS Service Names
-ecs_service_staging = "api-staging"
+# Format: ${project_name}-${environment}-api-service
+ecs_service_staging = "team-project-dashboard-staging-api-service"
 
 # S3 Bucket Names for Frontend
 s3_bucket_frontend_staging = "team-project-dashboard-frontend-staging"
