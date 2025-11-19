@@ -15,7 +15,7 @@ Key components:
 - NAT Gateways for private subnet internet access
 - Internet Gateway for public subnet internet access
 
-## Directory Structure//
+## Directory Structure
 
 ```
 iac/
