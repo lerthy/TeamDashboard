@@ -92,8 +92,9 @@ module "compute" {
   db_name      = var.db_name
 
   # Redis configuration
-  redis_endpoint = module.data.elasticache_primary_endpoint
-  redis_port     = module.data.elasticache_port
+  redis_endpoint             = module.data.elasticache_primary_endpoint
+  redis_port                 = module.data.elasticache_port
+  redis_encryption_in_transit = var.redis_encryption_in_transit
 
   # JWT configuration (should be moved to Secrets Manager in production)
   jwt_secret     = var.jwt_secret

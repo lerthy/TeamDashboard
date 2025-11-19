@@ -277,7 +277,8 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           name  = "REDIS_URL"
-          value = "redis://${var.redis_endpoint}:${var.redis_port}"
+          # Use rediss:// (TLS) if encryption in transit is enabled, otherwise redis://
+          value = var.redis_encryption_in_transit ? "rediss://${var.redis_endpoint}:${var.redis_port}" : "redis://${var.redis_endpoint}:${var.redis_port}"
         },
         {
           name  = "RUN_MIGRATIONS_ON_STARTUP"

@@ -101,6 +101,12 @@ variable "redis_port" {
   default     = 6379
 }
 
+variable "redis_encryption_in_transit" {
+  description = "Whether ElastiCache Redis has encryption in transit enabled (requires TLS/rediss://)"
+  type        = bool
+  default     = true
+}
+
 # Application Configuration Variables
 variable "cors_origin" {
   description = "CORS origin for API (frontend domain). Can be null if not needed"

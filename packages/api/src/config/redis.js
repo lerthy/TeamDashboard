@@ -1,9 +1,16 @@
 import { createClient } from 'redis';
 
 const redisUrl = process.env.REDIS_URL || 'redis://cache:6379';
+
+// Check if URL uses rediss:// (TLS) or if TLS is explicitly enabled
+const useTLS = redisUrl.startsWith('rediss://') || process.env.REDIS_TLS === 'true';
+
+console.log(`Redis URL: ${redisUrl.replace(/:[^:@]+@/, ':****@')} (TLS: ${useTLS})`);
+
 const redisClient = createClient({
   url: redisUrl,
   socket: {
+    tls: useTLS,
     reconnectStrategy: (retries) => {
       if (retries > 10) {
         console.error('Redis: Max reconnection attempts reached');
@@ -12,6 +19,9 @@ const redisClient = createClient({
       return Math.min(retries * 100, 3000);
     },
     connectTimeout: 10000,
+    // For ElastiCache with TLS, we need to accept self-signed certificates
+    // ElastiCache uses self-signed certificates for encryption in transit
+    rejectUnauthorized: false, // Only for ElastiCache - accepts self-signed certs
   },
 });
 
