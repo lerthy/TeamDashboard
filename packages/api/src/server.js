@@ -23,6 +23,16 @@ if (process.env.RUN_MIGRATIONS_ON_STARTUP === 'true') {
   }
 }
 
+// Initialize Redis connection before starting server
+const initializeRedis = async () => {
+  try {
+    await redisClient.ping();
+    console.log('Redis connection verified');
+  } catch (error) {
+    console.warn('Redis connection not available, continuing without cache:', error.message);
+  }
+};
+
 const app = express();
 const PORT = process.env.PORT || 5002;
 
@@ -97,10 +107,20 @@ const shutdown = async () => {
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`Health check: http://localhost:${PORT}/health`);
+// Start server after Redis initialization
+const startServer = async () => {
+  // Initialize Redis connection
+  await initializeRedis();
+
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`Health check: http://localhost:${PORT}/health`);
+  });
+};
+
+startServer().catch((error) => {
+  console.error('Failed to start server:', error);
+  process.exit(1);
 });
 

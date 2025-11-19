@@ -18,14 +18,26 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
+      // Add timeout to prevent infinite loading
+      const timeoutId = setTimeout(() => {
+        console.error('getCurrentUser request timed out');
+        localStorage.removeItem('token');
+        setLoading(false);
+      }, 10000); // 10 second timeout
+
       authAPI.getCurrentUser()
         .then((response) => {
-          setUser(response.data);
+          clearTimeout(timeoutId);
+          // API returns { user: {...} }, extract the user object
+          setUser(response.data.user || response.data);
         })
-        .catch(() => {
+        .catch((error) => {
+          clearTimeout(timeoutId);
+          console.error('getCurrentUser error:', error);
           localStorage.removeItem('token');
         })
         .finally(() => {
+          clearTimeout(timeoutId);
           setLoading(false);
         });
     } else {

@@ -3,32 +3,146 @@ import { createClient } from 'redis';
 const redisUrl = process.env.REDIS_URL || 'redis://cache:6379';
 const redisClient = createClient({
   url: redisUrl,
+  socket: {
+    reconnectStrategy: (retries) => {
+      if (retries > 10) {
+        console.error('Redis: Max reconnection attempts reached');
+        return new Error('Max reconnection attempts reached');
+      }
+      return Math.min(retries * 100, 3000);
+    },
+    connectTimeout: 10000,
+  },
 });
+
+let isConnected = false;
+let connectionPromise = null;
 
 redisClient.on('error', (err) => {
   console.error('Redis Client Error:', err);
+  isConnected = false;
 });
 
 redisClient.on('connect', () => {
-  console.log('Redis Client Connected');
+  console.log('Redis Client: Connecting...');
 });
 
-// Connect to Redis
-let isConnected = false;
+redisClient.on('ready', () => {
+  console.log('Redis Client: Ready and connected');
+  isConnected = true;
+});
 
+redisClient.on('end', () => {
+  console.log('Redis Client: Connection ended');
+  isConnected = false;
+});
+
+// Connect to Redis with retry logic
 const connectRedis = async () => {
-  if (!isConnected) {
-    try {
-      await redisClient.connect();
-      isConnected = true;
-      console.log('Redis Client Connected');
-    } catch (err) {
-      console.error('Failed to connect to Redis:', err);
+  if (isConnected) {
+    return;
+  }
+
+  // If connection is already in progress, return that promise
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  connectionPromise = (async () => {
+    const maxRetries = 5;
+    let retries = 0;
+
+    while (retries < maxRetries && !isConnected) {
+      try {
+        if (!redisClient.isOpen) {
+          await redisClient.connect();
+          isConnected = true;
+          console.log('Redis Client: Successfully connected');
+          connectionPromise = null;
+          return;
+        } else {
+          isConnected = true;
+          connectionPromise = null;
+          return;
+        }
+      } catch (err) {
+        retries++;
+        console.error(`Redis connection attempt ${retries}/${maxRetries} failed:`, err.message);
+        
+        if (retries < maxRetries) {
+          const delay = Math.min(1000 * retries, 5000);
+          console.log(`Retrying Redis connection in ${delay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        } else {
+          console.error('Failed to connect to Redis after all retries');
+          connectionPromise = null;
+          throw err;
+        }
+      }
     }
+  })();
+
+  return connectionPromise;
+};
+
+// Ensure connection is established before operations
+const ensureConnected = async () => {
+  if (!isConnected && !redisClient.isOpen) {
+    await connectRedis();
   }
 };
 
-connectRedis();
+// Wrapper methods that ensure connection
+const redisWrapper = {
+  get: async (key) => {
+    await ensureConnected();
+    try {
+      return await redisClient.get(key);
+    } catch (err) {
+      console.error('Redis GET error:', err);
+      throw err;
+    }
+  },
+  setEx: async (key, seconds, value) => {
+    await ensureConnected();
+    try {
+      return await redisClient.setEx(key, seconds, value);
+    } catch (err) {
+      console.error('Redis SETEX error:', err);
+      throw err;
+    }
+  },
+  del: async (key) => {
+    await ensureConnected();
+    try {
+      return await redisClient.del(key);
+    } catch (err) {
+      console.error('Redis DEL error:', err);
+      throw err;
+    }
+  },
+  ping: async () => {
+    await ensureConnected();
+    try {
+      return await redisClient.ping();
+    } catch (err) {
+      console.error('Redis PING error:', err);
+      throw err;
+    }
+  },
+  quit: async () => {
+    if (redisClient.isOpen) {
+      await redisClient.quit();
+    }
+    isConnected = false;
+  },
+};
 
-export default redisClient;
+// Initialize connection
+connectRedis().catch((err) => {
+  console.error('Initial Redis connection failed:', err);
+  // Don't exit - allow server to start without Redis (graceful degradation)
+});
+
+export default redisWrapper;
 

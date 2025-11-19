@@ -18,6 +18,37 @@ router.get('/health', (req, res) => {
   res.send('API OK');
 });
 
+// Test connections endpoint (for debugging)
+router.get('/test-connections', async (req, res) => {
+  const results = {
+    database: { connected: false, error: null },
+    redis: { connected: false, error: null },
+    timestamp: new Date().toISOString()
+  };
+
+  // Test database connection
+  try {
+    const prisma = (await import('../config/database.js')).default;
+    await prisma.$queryRaw`SELECT 1`;
+    results.database.connected = true;
+  } catch (error) {
+    results.database.error = error.message;
+    console.error('Database connection test failed:', error);
+  }
+
+  // Test Redis connection
+  try {
+    const redisClient = (await import('../config/redis.js')).default;
+    const pingResult = await redisClient.ping();
+    results.redis.connected = pingResult === 'PONG';
+  } catch (error) {
+    results.redis.error = error.message;
+    console.error('Redis connection test failed:', error);
+  }
+
+  res.json(results);
+});
+
 // Auth routes
 router.use('/auth', authRoutes);
 
