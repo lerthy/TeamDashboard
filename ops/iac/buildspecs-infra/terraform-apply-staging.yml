@@ -5,16 +5,43 @@ phases:
       - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
       - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
       - |
+        # Debug: Show current directory structure
+        echo "Current working directory: $(pwd)"
+        echo "TERRAFORM_WORKING_DIR: ${TERRAFORM_WORKING_DIR}"
+        echo "Listing root directory:"
+        ls -la
+        echo ""
+        echo "Checking for plan_output directory:"
+        if [ -d "plan_output" ]; then
+          echo "plan_output directory exists. Contents:"
+          find plan_output -type f 2>/dev/null | head -20
+        else
+          echo "plan_output directory does not exist"
+        fi
+        echo ""
         # Copy plan file from plan_output artifact to working directory
         # CodePipeline extracts secondary artifacts to subdirectories named after the artifact
+        PLAN_FILE=""
         if [ -f "plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
-          cp "plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging" "${TERRAFORM_WORKING_DIR}/tfplan-staging"
+          PLAN_FILE="plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging"
         elif [ -f "plan_output/tfplan-staging" ]; then
-          cp "plan_output/tfplan-staging" "${TERRAFORM_WORKING_DIR}/tfplan-staging"
+          PLAN_FILE="plan_output/tfplan-staging"
         else
-          echo "Warning: Plan file not found in expected locations. Attempting to find it..."
-          find . -name "tfplan-staging" -type f 2>/dev/null | head -1 | xargs -I {} cp {} "${TERRAFORM_WORKING_DIR}/tfplan-staging" || true
+          echo "Searching for tfplan-staging file in all locations..."
+          PLAN_FILE=$(find . -name "tfplan-staging" -type f 2>/dev/null | head -1)
+          if [ -z "$PLAN_FILE" ]; then
+            echo "ERROR: Plan file tfplan-staging not found anywhere!"
+            echo "Searched in:"
+            echo "  - plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging"
+            echo "  - plan_output/tfplan-staging"
+            echo "  - All subdirectories (find command)"
+            exit 1
+          fi
         fi
+        echo "Found plan file at: $PLAN_FILE"
+        mkdir -p "${TERRAFORM_WORKING_DIR}"
+        cp "$PLAN_FILE" "${TERRAFORM_WORKING_DIR}/tfplan-staging"
+        echo "Copied plan file to ${TERRAFORM_WORKING_DIR}/tfplan-staging"
   build:
     commands:
       - cd ${TERRAFORM_WORKING_DIR}
