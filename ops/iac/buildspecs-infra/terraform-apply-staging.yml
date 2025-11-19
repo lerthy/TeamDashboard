@@ -6,28 +6,37 @@ phases:
       - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
       - |
         # Copy plan file from plan_output artifact to working directory
-        # When source_output is primary, secondary artifacts are extracted to subdirectories
-        # The plan_output artifact contains ${TERRAFORM_WORKING_DIR}/tfplan-staging
+        # CodeBuild extracts secondary artifacts to CODEBUILD_SRC_DIR_<artifact_name>
+        # The plan_output artifact is at ${CODEBUILD_SRC_DIR_plan_output}
         mkdir -p "${TERRAFORM_WORKING_DIR}"
+        
+        # Check the environment variable for plan_output location
+        PLAN_ARTIFACT_DIR="${CODEBUILD_SRC_DIR_plan_output:-plan_output}"
+        echo "Plan artifact directory: $PLAN_ARTIFACT_DIR"
+        echo "Current directory: $(pwd)"
+        echo "CODEBUILD_SRC_DIR: ${CODEBUILD_SRC_DIR}"
+        echo "CODEBUILD_SRC_DIR_plan_output: ${CODEBUILD_SRC_DIR_plan_output}"
+        
         PLAN_FILE=""
-        if [ -f "plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
-          PLAN_FILE="plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging"
+        if [ -f "${PLAN_ARTIFACT_DIR}/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
+          PLAN_FILE="${PLAN_ARTIFACT_DIR}/${TERRAFORM_WORKING_DIR}/tfplan-staging"
           echo "Found plan file at: $PLAN_FILE"
-        elif [ -f "plan_output/tfplan-staging" ]; then
-          PLAN_FILE="plan_output/tfplan-staging"
+        elif [ -f "${PLAN_ARTIFACT_DIR}/tfplan-staging" ]; then
+          PLAN_FILE="${PLAN_ARTIFACT_DIR}/tfplan-staging"
           echo "Found plan file at: $PLAN_FILE"
         else
           echo "Searching for plan file in plan_output artifact..."
-          PLAN_FILE=$(find plan_output -name "tfplan-staging" -type f 2>/dev/null | head -1)
+          PLAN_FILE=$(find "${PLAN_ARTIFACT_DIR}" -name "tfplan-staging" -type f 2>/dev/null | head -1)
           if [ -z "$PLAN_FILE" ]; then
             echo "ERROR: Plan file tfplan-staging not found in plan_output artifact!"
+            echo "Searched in: $PLAN_ARTIFACT_DIR"
             echo "Current directory structure:"
             ls -la
-            if [ -d "plan_output" ]; then
-              echo "plan_output directory contents:"
-              find plan_output -type f 2>/dev/null | head -20
+            if [ -d "$PLAN_ARTIFACT_DIR" ]; then
+              echo "Plan artifact directory contents:"
+              find "$PLAN_ARTIFACT_DIR" -type f 2>/dev/null | head -20
             else
-              echo "plan_output directory does not exist"
+              echo "Plan artifact directory does not exist: $PLAN_ARTIFACT_DIR"
             fi
             exit 1
           fi
