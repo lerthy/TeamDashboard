@@ -873,6 +873,35 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           }
         }
       },
+      # IAM PassRole for ECS task roles (roles may not have Project tag yet during creation)
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:PassRole"
+        ]
+        Resource = "arn:aws:iam::*:role/${var.project_name}-*-ecs-task-role"
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = [
+              "ecs-tasks.amazonaws.com"
+            ]
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:PassRole"
+        ]
+        Resource = "arn:aws:iam::*:role/${var.project_name}-*-ecs-task-execution-role"
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = [
+              "ecs-tasks.amazonaws.com"
+            ]
+          }
+        }
+      },
       # CloudWatch metrics and alarms - needed for observability
       {
         Effect = "Allow"
