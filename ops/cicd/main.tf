@@ -95,15 +95,15 @@ resource "aws_codepipeline" "infra_pipeline" {
       category         = "Build"
       owner            = "AWS"
       provider         = "CodeBuild"
-      # plan_output contains the terraform plan file (primary)
-      # source_output contains the buildspec file and all source code (secondary)
-      input_artifacts  = ["plan_output", "source_output"]
+      # source_output contains the buildspec file and all source code (primary - needed for buildspec)
+      # plan_output contains the terraform plan file (secondary - extracted to plan_output/ subdirectory)
+      input_artifacts  = ["source_output", "plan_output"]
       output_artifacts = ["deploy_staging_output"]
       version          = "1"
 
       configuration = {
         ProjectName   = aws_codebuild_project.terraform_apply_staging.name
-        PrimarySource = "plan_output"
+        PrimarySource = "source_output"
       }
     }
   }
