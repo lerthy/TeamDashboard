@@ -11,7 +11,7 @@ Node.js/Express backend API for the Team Project Dashboard application.
 - PostgreSQL database with Prisma ORM
 - Docker containerization
 
-## Prerequisites//
+## Prerequisites
 
 - Node.js 20+
 - PostgreSQL 16+
