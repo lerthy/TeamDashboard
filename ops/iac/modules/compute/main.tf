@@ -127,6 +127,28 @@ resource "aws_iam_role_policy" "ecs_task_secrets" {
   })
 }
 
+# Task role policy for AWS X-Ray tracing
+resource "aws_iam_role_policy" "ecs_task_xray" {
+  name = "${var.project_name}-${var.environment}-ecs-task-xray"
+  role = aws_iam_role.ecs_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "xray:PutTraceSegments",
+          "xray:PutTelemetryRecords",
+          "xray:GetSamplingRules",
+          "xray:GetSamplingTargets"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 # ============================================================================
 # Security Group
 # ============================================================================
@@ -276,13 +298,17 @@ resource "aws_ecs_task_definition" "api" {
           value = var.db_name
         },
         {
-          name  = "REDIS_URL"
+          name = "REDIS_URL"
           # Use rediss:// (TLS) if encryption in transit is enabled, otherwise redis://
           value = var.redis_encryption_in_transit ? "rediss://${var.redis_endpoint}:${var.redis_port}" : "redis://${var.redis_endpoint}:${var.redis_port}"
         },
         {
           name  = "RUN_MIGRATIONS_ON_STARTUP"
           value = var.run_migrations_on_startup ? "true" : "false"
+        },
+        {
+          name  = "AWS_XRAY_DAEMON_ADDRESS"
+          value = "xray-daemon:2000"
         }
       ]
 
@@ -301,7 +327,7 @@ resource "aws_ecs_task_definition" "api" {
         logDriver = "awslogs"
         options = {
           "awslogs-group"         = aws_cloudwatch_log_group.api.name
-          "awslogs-region"       = data.aws_region.current.name
+          "awslogs-region"        = data.aws_region.current.name
           "awslogs-stream-prefix" = "ecs"
         }
       }
@@ -315,6 +341,34 @@ resource "aws_ecs_task_definition" "api" {
       }
 
       essential = true
+    },
+    {
+      name  = "xray-daemon"
+      image = "public.ecr.aws/xray/aws-xray-daemon:latest"
+
+      command = ["-o"]
+
+      portMappings = [
+        {
+          containerPort = 2000
+          protocol      = "udp"
+        },
+        {
+          containerPort = 2000
+          protocol      = "tcp"
+        }
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.api.name
+          "awslogs-region"        = data.aws_region.current.name
+          "awslogs-stream-prefix" = "xray-daemon"
+        }
+      }
+
+      essential = false
     }
   ])
 
@@ -334,16 +388,16 @@ resource "aws_ecs_task_definition" "api" {
 # ============================================================================
 
 resource "aws_ecs_service" "api" {
-  name            = "${var.project_name}-${var.environment}-api-service"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.api.arn
-  desired_count   = var.api_desired_count
-  launch_type     = "FARGATE"
+  name             = "${var.project_name}-${var.environment}-api-service"
+  cluster          = aws_ecs_cluster.main.id
+  task_definition  = aws_ecs_task_definition.api.arn
+  desired_count    = var.api_desired_count
+  launch_type      = "FARGATE"
   platform_version = "LATEST"
 
   network_configuration {
     subnets          = var.private_subnets
-    security_groups   = [aws_security_group.ecs.id]
+    security_groups  = [aws_security_group.ecs.id]
     assign_public_ip = false
   }
 

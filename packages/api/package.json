@@ -21,7 +21,9 @@
     "redis": "^4.7.0",
     "dotenv": "^16.4.5",
     "cors": "^2.8.5",
-    "express-validator": "^7.0.1"
+    "express-validator": "^7.0.1",
+    "aws-xray-sdk-core": "^3.5.0",
+    "aws-xray-sdk-express": "^3.5.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"
