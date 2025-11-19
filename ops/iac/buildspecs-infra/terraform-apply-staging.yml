@@ -5,43 +5,32 @@ phases:
       - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
       - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
       - |
-        # Debug: Show current directory structure
-        echo "Current working directory: $(pwd)"
-        echo "TERRAFORM_WORKING_DIR: ${TERRAFORM_WORKING_DIR}"
-        echo "Listing root directory:"
-        ls -la
-        echo ""
-        echo "Checking for plan_output directory:"
-        if [ -d "plan_output" ]; then
-          echo "plan_output directory exists. Contents:"
-          find plan_output -type f 2>/dev/null | head -20
+        # Copy plan file from primary artifact (plan_output) to working directory
+        # When plan_output is the primary source, it's extracted to the root
+        # The plan file should be at ${TERRAFORM_WORKING_DIR}/tfplan-staging in the artifact
+        mkdir -p "${TERRAFORM_WORKING_DIR}"
+        if [ -f "${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
+          echo "Found plan file at ${TERRAFORM_WORKING_DIR}/tfplan-staging"
+          # Already in the right place, just verify
+          ls -lh "${TERRAFORM_WORKING_DIR}/tfplan-staging"
+        elif [ -f "tfplan-staging" ]; then
+          echo "Found plan file at root: tfplan-staging"
+          cp "tfplan-staging" "${TERRAFORM_WORKING_DIR}/tfplan-staging"
         else
-          echo "plan_output directory does not exist"
-        fi
-        echo ""
-        # Copy plan file from plan_output artifact to working directory
-        # CodePipeline extracts secondary artifacts to subdirectories named after the artifact
-        PLAN_FILE=""
-        if [ -f "plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging" ]; then
-          PLAN_FILE="plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging"
-        elif [ -f "plan_output/tfplan-staging" ]; then
-          PLAN_FILE="plan_output/tfplan-staging"
-        else
-          echo "Searching for tfplan-staging file in all locations..."
+          echo "ERROR: Plan file tfplan-staging not found!"
+          echo "Current directory structure:"
+          ls -la
+          echo "Searching for plan file..."
           PLAN_FILE=$(find . -name "tfplan-staging" -type f 2>/dev/null | head -1)
-          if [ -z "$PLAN_FILE" ]; then
-            echo "ERROR: Plan file tfplan-staging not found anywhere!"
-            echo "Searched in:"
-            echo "  - plan_output/${TERRAFORM_WORKING_DIR}/tfplan-staging"
-            echo "  - plan_output/tfplan-staging"
-            echo "  - All subdirectories (find command)"
+          if [ -n "$PLAN_FILE" ]; then
+            echo "Found plan file at: $PLAN_FILE"
+            cp "$PLAN_FILE" "${TERRAFORM_WORKING_DIR}/tfplan-staging"
+          else
+            echo "Plan file not found anywhere"
             exit 1
           fi
         fi
-        echo "Found plan file at: $PLAN_FILE"
-        mkdir -p "${TERRAFORM_WORKING_DIR}"
-        cp "$PLAN_FILE" "${TERRAFORM_WORKING_DIR}/tfplan-staging"
-        echo "Copied plan file to ${TERRAFORM_WORKING_DIR}/tfplan-staging"
+        echo "Plan file ready at ${TERRAFORM_WORKING_DIR}/tfplan-staging"
   build:
     commands:
       - cd ${TERRAFORM_WORKING_DIR}
