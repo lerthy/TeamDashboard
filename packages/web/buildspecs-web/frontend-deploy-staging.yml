@@ -5,5 +5,11 @@ phases:
       - aws s3 sync . s3://${S3_BUCKET}/ --delete --exact-timestamps
       - |
         if [ -n "${CLOUDFRONT_DISTRIBUTION_ID}" ]; then
-          aws cloudfront create-invalidation --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} --paths "/*"
+          echo "Invalidating CloudFront distribution: ${CLOUDFRONT_DISTRIBUTION_ID}"
+          aws cloudfront create-invalidation --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} --paths "/*" || {
+            echo "WARNING: CloudFront invalidation failed, but deployment to S3 succeeded"
+            echo "This is non-fatal - files are already deployed to S3"
+          }
+        else
+          echo "No CloudFront distribution ID provided, skipping cache invalidation"
         fi
