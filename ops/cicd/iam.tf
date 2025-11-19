@@ -328,9 +328,8 @@ resource "aws_iam_role" "terraform_execution_role" {
   }
 }
 
-# Policy 1: Essential CodeBuild/CodePipeline permissions (must be small)
-resource "aws_iam_role_policy" "terraform_execution_policy_codebuild" {
-  name = "${var.project_name}-terraform-execution-policy-codebuild"
+resource "aws_iam_role_policy" "terraform_execution_policy" {
+  name = "${var.project_name}-terraform-execution-policy"
   role = aws_iam_role.terraform_execution_role.id
 
   policy = jsonencode({
@@ -349,42 +348,6 @@ resource "aws_iam_role_policy" "terraform_execution_policy_codebuild" {
           "arn:aws:logs:${var.aws_region}:*:log-group:/aws/codebuild/${var.project_name}-*:*"
         ]
       },
-      # S3 permissions for pipeline artifacts bucket (required for CodeBuild to read and write artifacts)
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:GetObjectVersion",
-          "s3:PutObject",
-          "s3:ListBucket"
-        ]
-        Resource = [
-          aws_s3_bucket.pipeline_artifacts.arn,
-          "${aws_s3_bucket.pipeline_artifacts.arn}/*"
-        ]
-      },
-      # DynamoDB permissions for Terraform state lock table
-      {
-        Effect = "Allow"
-        Action = [
-          "dynamodb:GetItem",
-          "dynamodb:PutItem",
-          "dynamodb:DeleteItem"
-        ]
-        Resource = "arn:aws:dynamodb:${var.aws_region}:*:table/${var.terraform_state_lock_table}"
-      }
-    ]
-  })
-}
-
-# Policy 2a: Terraform read permissions - Part 1 (core services)
-resource "aws_iam_role_policy" "terraform_execution_policy_read_1" {
-  name = "${var.project_name}-terraform-execution-policy-read-1"
-  role = aws_iam_role.terraform_execution_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
       # CloudWatch Logs read permissions (required for Terraform to check existing log groups)
       {
         Effect = "Allow"
@@ -487,19 +450,7 @@ resource "aws_iam_role_policy" "terraform_execution_policy_read_1" {
           "iam:ListPolicyTags"
         ]
         Resource = "*"
-      }
-    ]
-  })
-}
-
-# Policy 2b: Terraform read permissions - Part 2 (networking, CDN, WAF)
-resource "aws_iam_role_policy" "terraform_execution_policy_read_2" {
-  name = "${var.project_name}-terraform-execution-policy-read-2"
-  role = aws_iam_role.terraform_execution_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
+      },
       # ACM read permissions (required for Terraform to check existing certificates)
       {
         Effect = "Allow"
@@ -526,31 +477,44 @@ resource "aws_iam_role_policy" "terraform_execution_policy_read_2" {
         ]
         Resource = "*"
       },
-      # S3 read permissions for discovering existing buckets (required for Terraform data sources)
+      # CloudFront permissions (read and write - CloudFront doesn't support resource-based policies)
       {
         Effect = "Allow"
         Action = [
-          "s3:GetBucketLocation",
-          "s3:GetBucketVersioning",
-          "s3:ListBucket",
-          "s3:GetBucketAcl",
-          "s3:GetBucketPolicy",
-          "s3:GetBucketTagging"
+          "cloudfront:GetDistribution",
+          "cloudfront:GetDistributionConfig",
+          "cloudfront:UpdateDistribution",
+          "cloudfront:ListDistributions",
+          "cloudfront:ListTagsForResource",
+          "cloudfront:TagResource",
+          "cloudfront:UntagResource",
+          "cloudfront:GetInvalidation",
+          "cloudfront:ListInvalidations",
+          "cloudfront:CreateInvalidation",
+          "cloudfront:GetOriginAccessControl",
+          "cloudfront:ListOriginAccessControls"
         ]
         Resource = "*"
-      }
-    ]
-  })
-}
-
-# Policy 2c: Terraform read permissions - Part 3 (databases, compute, monitoring)
-resource "aws_iam_role_policy" "terraform_execution_policy_read_3" {
-  name = "${var.project_name}-terraform-execution-policy-read-3"
-  role = aws_iam_role.terraform_execution_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
+      },
+      # WAF read permissions (required for Terraform to check existing WAF resources)
+      {
+        Effect = "Allow"
+        Action = [
+          "wafv2:GetWebACL",
+          "wafv2:ListWebACLs",
+          "wafv2:ListResourcesForWebACL",
+          "wafv2:ListTagsForResource",
+          "wafv2:GetRuleGroup",
+          "wafv2:ListRuleGroups",
+          "wafv2:GetIPSet",
+          "wafv2:ListIPSets",
+          "wafv2:GetRegexPatternSet",
+          "wafv2:ListRegexPatternSets",
+          "wafv2:GetManagedRuleSet",
+          "wafv2:ListManagedRuleSets"
+        ]
+        Resource = "*"
+      },
       # ElastiCache read permissions (required for Terraform to check existing cache clusters)
       {
         Effect = "Allow"
@@ -640,79 +604,7 @@ resource "aws_iam_role_policy" "terraform_execution_policy_read_3" {
           "cloudwatch:ListTagsForResource"
         ]
         Resource = "*"
-      }
-    ]
-  })
-}
-
-# Policy 2d: CloudFront permissions (read and write - CloudFront doesn't support resource-based policies)
-resource "aws_iam_role_policy" "terraform_execution_policy_read_4" {
-  name = "${var.project_name}-terraform-execution-policy-read-4"
-  role = aws_iam_role.terraform_execution_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "cloudfront:GetDistribution",
-          "cloudfront:GetDistributionConfig",
-          "cloudfront:UpdateDistribution",
-          "cloudfront:ListDistributions",
-          "cloudfront:ListTagsForResource",
-          "cloudfront:TagResource",
-          "cloudfront:UntagResource",
-          "cloudfront:GetInvalidation",
-          "cloudfront:ListInvalidations",
-          "cloudfront:CreateInvalidation",
-          "cloudfront:GetOriginAccessControl",
-          "cloudfront:ListOriginAccessControls"
-        ]
-        Resource = "*"
-      }
-    ]
-  })
-}
-
-# Policy 2e: WAF read permissions
-resource "aws_iam_role_policy" "terraform_execution_policy_read_5" {
-  name = "${var.project_name}-terraform-execution-policy-read-5"
-  role = aws_iam_role.terraform_execution_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "wafv2:GetWebACL",
-          "wafv2:ListWebACLs",
-          "wafv2:ListResourcesForWebACL",
-          "wafv2:ListTagsForResource",
-          "wafv2:GetRuleGroup",
-          "wafv2:ListRuleGroups",
-          "wafv2:GetIPSet",
-          "wafv2:ListIPSets",
-          "wafv2:GetRegexPatternSet",
-          "wafv2:ListRegexPatternSets",
-          "wafv2:GetManagedRuleSet",
-          "wafv2:ListManagedRuleSets"
-        ]
-        Resource = "*"
-      }
-    ]
-  })
-}
-
-# Policy 3: Terraform write permissions (for creating/managing resources)
-resource "aws_iam_role_policy" "terraform_execution_policy_write" {
-  name = "${var.project_name}-terraform-execution-policy-write"
-  role = aws_iam_role.terraform_execution_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
+      },
       # EC2 permissions - scoped to resources tagged with Project
       {
         Effect = "Allow"
@@ -863,6 +755,33 @@ resource "aws_iam_role_policy" "terraform_execution_policy_write" {
           "arn:aws:s3:::${var.terraform_state_bucket}",
           "arn:aws:s3:::${var.terraform_state_bucket}/*"
         ]
+      },
+      # S3 permissions for pipeline artifacts bucket (required for CodeBuild to read and write artifacts)
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:PutObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          aws_s3_bucket.pipeline_artifacts.arn,
+          "${aws_s3_bucket.pipeline_artifacts.arn}/*"
+        ]
+      },
+      # S3 read permissions for discovering existing buckets (required for Terraform data sources)
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetBucketLocation",
+          "s3:GetBucketVersioning",
+          "s3:ListBucket",
+          "s3:GetBucketAcl",
+          "s3:GetBucketPolicy",
+          "s3:GetBucketTagging"
+        ]
+        Resource = "*"
       },
       {
         Effect = "Allow"
@@ -1069,6 +988,16 @@ resource "aws_iam_role_policy" "terraform_execution_policy_write" {
           "sns:SetSubscriptionAttributes"
         ]
         Resource = "*"
+      },
+      # DynamoDB permissions for Terraform state lock table
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:DeleteItem"
+        ]
+        Resource = "arn:aws:dynamodb:${var.aws_region}:*:table/${var.terraform_state_lock_table}"
       }
     ]
   })
