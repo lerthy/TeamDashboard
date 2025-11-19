@@ -930,16 +930,6 @@ resource "aws_iam_role_policy" "terraform_execution_policy" {
           }
         }
       },
-      # IAM policy management for ECS task roles (roles may not have Project tag yet during creation)
-      {
-        Effect = "Allow"
-        Action = [
-          "iam:PutRolePolicy",
-          "iam:DeleteRolePolicy",
-          "iam:GetRolePolicy"
-        ]
-        Resource = "arn:aws:iam::*:role/${var.project_name}-*-ecs-task-role"
-      },
       {
         Effect = "Allow"
         Action = [
