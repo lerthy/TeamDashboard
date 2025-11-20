@@ -20,12 +20,17 @@ module "route53_zone" {
   tags                      = var.tags
 
   # Failover routing configuration (only used when enable_failover_routing is true)
-  enable_failover_routing = var.enable_failover_routing
-  primary_alb_dns_name    = var.primary_alb_dns_name
-  primary_alb_zone_id     = var.primary_alb_zone_id
-  secondary_alb_dns_name  = var.secondary_alb_dns_name
-  secondary_alb_zone_id   = var.secondary_alb_zone_id
-  health_check_path       = var.health_check_path
+  enable_failover_routing        = var.enable_failover_routing
+  primary_alb_dns_name           = var.primary_alb_dns_name
+  primary_alb_zone_id            = var.primary_alb_zone_id
+  # CloudFront info - pass empty to avoid circular dependency
+  # NOTE: Route53 records are manually configured to point to CloudFront (df5yhe7wyvtus.cloudfront.net)
+  # The actual AWS resources are correct, Terraform state shows ALB due to this limitation
+  primary_cloudfront_domain_name = "" # Manually set to CloudFront: df5yhe7wyvtus.cloudfront.net
+  primary_cloudfront_zone_id     = "" # CloudFront zone ID is always Z2FDTNDATAQYW2
+  secondary_alb_dns_name         = var.secondary_alb_dns_name
+  secondary_alb_zone_id          = var.secondary_alb_zone_id
+  health_check_path              = var.health_check_path
 }
 
 # Get the zone ID (either from created zone, provided zone_id, or data source lookup)

@@ -79,6 +79,18 @@ variable "secondary_alb_zone_id" {
   default     = ""
 }
 
+variable "primary_cloudfront_domain_name" {
+  description = "CloudFront distribution domain name for primary region (for failover routing)"
+  type        = string
+  default     = ""
+}
+
+variable "primary_cloudfront_zone_id" {
+  description = "CloudFront distribution hosted zone ID for primary region (for failover routing)"
+  type        = string
+  default     = ""
+}
+
 variable "enable_failover_routing" {
   description = "Enable Route53 failover routing between primary and secondary regions"
   type        = bool
