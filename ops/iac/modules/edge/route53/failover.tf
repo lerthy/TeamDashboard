@@ -87,6 +87,8 @@ resource "aws_route53_record" "secondary_failover" {
   failover_routing_policy {
     type = "SECONDARY"
   }
+
+  health_check_id = length(aws_route53_health_check.secondary_alb) > 0 ? aws_route53_health_check.secondary_alb[0].id : null
 }
 
 # AAAA records for IPv6 support
@@ -126,5 +128,7 @@ resource "aws_route53_record" "secondary_failover_aaaa" {
   failover_routing_policy {
     type = "SECONDARY"
   }
+
+  health_check_id = length(aws_route53_health_check.secondary_alb) > 0 ? aws_route53_health_check.secondary_alb[0].id : null
 }
 

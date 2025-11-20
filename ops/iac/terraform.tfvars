@@ -12,7 +12,11 @@ environment  = "staging"
 # Multi-Region Warm-Standby Configuration
 primary_region      = "us-east-1"
 secondary_region    = "eu-north-1"
-enable_multi_region = false # Set to true after initial deployment and ALB DNS names are available
+# IMPORTANT: Set to true ONLY after:
+# 1. Secondary region (eu-north-1) is fully deployed
+# 2. You have the secondary ALB DNS name and zone ID
+# 3. You've uncommented and set secondary_region_alb_dns_name and secondary_region_alb_zone_id below
+enable_multi_region = true
 
 # Secondary Region Configuration (warm-standby)
 secondary_region_desired_count = 1 # Minimal capacity for warm-standby (typically 1 task)
@@ -23,9 +27,10 @@ secondary_region_desired_count = 1 # Minimal capacity for warm-standby (typicall
 # secondary_region_private_subnets = ["10.1.11.0/24", "10.1.12.0/24"]
 # secondary_region_azs = ["eu-north-1a", "eu-north-1b"]
 
-# Secondary Region ALB (set after secondary region is deployed, for failover routing)
-# secondary_region_alb_dns_name = "secondary-alb-1234567890.eu-north-1.elb.amazonaws.com"
-# secondary_region_alb_zone_id = "Z1234567890ABC"
+# Secondary Region ALB (REQUIRED for failover routing)
+# These values are from the eu-north-1 region deployment
+secondary_region_alb_dns_name = "team-project-dashboard-alb-1114412596.eu-north-1.elb.amazonaws.com"
+secondary_region_alb_zone_id = "Z23TAZ6LKFMNIO"  # ALB hosted zone ID for eu-north-1
 
 # Network Configuration
 vpc_cidr = "10.0.0.0/16"

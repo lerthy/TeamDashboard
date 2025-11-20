@@ -111,8 +111,9 @@ module "cloudfront" {
 }
 
 # Route53 DNS Records for CloudFront (created after CloudFront distribution is ready)
+# Note: These are NOT created when failover routing is enabled - failover records handle routing instead
 resource "aws_route53_record" "cloudfront_a" {
-  count   = var.enable_cloudfront && (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
+  count   = var.enable_cloudfront && !var.enable_failover_routing && (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
   zone_id = local.route53_zone_id
   name    = var.domain_name
   type    = "A"
@@ -129,7 +130,7 @@ resource "aws_route53_record" "cloudfront_a" {
 }
 
 resource "aws_route53_record" "cloudfront_aaaa" {
-  count   = var.enable_cloudfront && (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
+  count   = var.enable_cloudfront && !var.enable_failover_routing && (var.route53_create_hosted_zone || var.route53_zone_id != null) ? 1 : 0
   zone_id = local.route53_zone_id
   name    = var.domain_name
   type    = "AAAA"
