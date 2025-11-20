@@ -82,6 +82,7 @@ module "compute" {
   # Secrets Manager ARNs for IAM policy restriction
   db_username_secret_arn = module.data.db_username_secret_arn
   db_password_secret_arn = module.data.db_password_secret_arn
+  jwt_secret_arn         = module.data.jwt_secret_arn
 
   # CORS origin for API (frontend domain)
   cors_origin = var.edge_domain_name != null && var.edge_domain_name != "" ? "https://${var.edge_domain_name}" : null
@@ -96,8 +97,7 @@ module "compute" {
   redis_port                 = module.data.elasticache_port
   redis_encryption_in_transit = var.redis_encryption_in_transit
 
-  # JWT configuration (should be moved to Secrets Manager in production)
-  jwt_secret     = var.jwt_secret
+  # JWT configuration (now using Secrets Manager)
   jwt_expires_in = var.jwt_expires_in
   node_env       = var.environment == "production" ? "production" : "staging"
   api_port       = 5002
@@ -182,6 +182,7 @@ module "data" {
   db_name                    = var.db_name
   db_username_secret_name    = var.db_username_secret_name
   db_password_secret_name    = var.db_password_secret_name
+  jwt_secret_name            = var.jwt_secret_name
   db_allocated_storage       = var.db_allocated_storage
   db_multi_az                = var.db_multi_az
   db_skip_final_snapshot     = var.db_skip_final_snapshot

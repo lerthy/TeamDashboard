@@ -66,10 +66,10 @@ resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
           "secretsmanager:GetSecretValue",
           "secretsmanager:DescribeSecret"
         ]
-        Resource = [
-          var.db_username_secret_arn,
-          var.db_password_secret_arn
-        ]
+        Resource = concat(
+          [var.db_username_secret_arn, var.db_password_secret_arn],
+          var.jwt_secret_arn != null ? [var.jwt_secret_arn] : []
+        )
       }
     ]
   })
@@ -118,10 +118,10 @@ resource "aws_iam_role_policy" "ecs_task_secrets" {
           "secretsmanager:GetSecretValue",
           "secretsmanager:DescribeSecret"
         ]
-        Resource = [
-          var.db_username_secret_arn,
-          var.db_password_secret_arn
-        ]
+        Resource = concat(
+          [var.db_username_secret_arn, var.db_password_secret_arn],
+          var.jwt_secret_arn != null ? [var.jwt_secret_arn] : []
+        )
       }
     ]
   })
@@ -278,10 +278,6 @@ resource "aws_ecs_task_definition" "api" {
           value = var.cors_origin != null ? var.cors_origin : ""
         },
         {
-          name  = "JWT_SECRET"
-          value = var.jwt_secret != null ? var.jwt_secret : ""
-        },
-        {
           name  = "JWT_EXPIRES_IN"
           value = var.jwt_expires_in
         },
@@ -312,16 +308,24 @@ resource "aws_ecs_task_definition" "api" {
         }
       ]
 
-      secrets = [
-        {
-          name      = "DB_USERNAME"
-          valueFrom = var.db_username_secret_arn
-        },
-        {
-          name      = "DB_PASSWORD"
-          valueFrom = var.db_password_secret_arn
-        }
-      ]
+      secrets = concat(
+        [
+          {
+            name      = "DB_USERNAME"
+            valueFrom = var.db_username_secret_arn
+          },
+          {
+            name      = "DB_PASSWORD"
+            valueFrom = var.db_password_secret_arn
+          }
+        ],
+        var.jwt_secret_arn != null ? [
+          {
+            name      = "JWT_SECRET"
+            valueFrom = var.jwt_secret_arn
+          }
+        ] : []
+      )
 
       logConfiguration = {
         logDriver = "awslogs"

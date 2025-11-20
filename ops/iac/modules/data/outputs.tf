@@ -84,3 +84,8 @@ output "db_password_secret_arn" {
   value       = data.aws_secretsmanager_secret.db_password.arn
 }
 
+output "jwt_secret_arn" {
+  description = "ARN of the JWT secret"
+  value       = length(data.aws_secretsmanager_secret.jwt_secret) > 0 ? data.aws_secretsmanager_secret.jwt_secret[0].arn : null
+}
+

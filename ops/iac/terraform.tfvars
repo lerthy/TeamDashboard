@@ -192,7 +192,10 @@ sns_notification_emails = [
 # ============================================================================
 
 # JWT Secret for API authentication
-# WARNING: Change this to a strong random secret in production!
+# The JWT secret is stored in AWS Secrets Manager
+# Secret name: team-project-dashboard/jwt/secret
+# IMPORTANT: Update the secret value in AWS Secrets Manager with a strong random secret!
 # Generate a secure secret with: openssl rand -base64 32
-jwt_secret = "your-jwt-secret-here"  # ← CHANGE THIS! Use a strong random secret
+# Then update the secret: aws secretsmanager put-secret-value --secret-id team-project-dashboard/jwt/secret --secret-string "your-actual-secret-here"
+jwt_secret_name = "team-project-dashboard/jwt/secret"
 

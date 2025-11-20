@@ -58,6 +58,12 @@ variable "db_password_secret_name" {
   type        = string
 }
 
+variable "jwt_secret_name" {
+  description = "AWS Secrets Manager secret name for JWT secret"
+  type        = string
+  default     = null
+}
+
 variable "db_allocated_storage" {
   description = "RDS allocated storage in GB"
   type        = number

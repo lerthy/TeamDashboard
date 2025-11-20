@@ -33,6 +33,11 @@ data "aws_secretsmanager_secret_version" "db_password" {
   secret_id = data.aws_secretsmanager_secret.db_password.id
 }
 
+data "aws_secretsmanager_secret" "jwt_secret" {
+  count = var.jwt_secret_name != null ? 1 : 0
+  name  = var.jwt_secret_name
+}
+
 # Parse JSON secrets (assuming secrets are stored as JSON with 'username' and 'password' keys)
 # If secrets are plain strings, we'll use them directly
 locals {

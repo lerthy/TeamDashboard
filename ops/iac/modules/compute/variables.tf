@@ -73,6 +73,12 @@ variable "db_password_secret_arn" {
   type        = string
 }
 
+variable "jwt_secret_arn" {
+  description = "ARN of the Secrets Manager secret containing JWT secret"
+  type        = string
+  default     = null
+}
+
 # Database Configuration Variables
 variable "rds_endpoint" {
   description = "RDS database endpoint (hostname)"
@@ -114,12 +120,6 @@ variable "cors_origin" {
   default     = null
 }
 
-variable "jwt_secret" {
-  description = "JWT secret for token signing (should be stored in Secrets Manager in production)"
-  type        = string
-  default     = null
-  sensitive   = true
-}
 
 variable "jwt_expires_in" {
   description = "JWT token expiration time (e.g., '7d', '24h')"
