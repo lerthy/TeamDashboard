@@ -177,6 +177,11 @@ variable "secondary_region" {
   default     = null
 }
 
+variable "primary_region" {
+  description = "Primary region name (used for restore lambda functions)"
+  type        = string
+}
+
 variable "enable_cross_region_backup_replication" {
   description = "Enable cross-region backup replication for RDS"
   type        = bool

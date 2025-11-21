@@ -6,10 +6,10 @@
 # secondary regions with appropriate configuration.
 # ============================================================================
 
-# AWS Provider for secondary region (eu-north-1)
+# AWS Provider for secondary region
 provider "aws" {
-  alias  = "eu_north_1"
-  region = "eu-north-1"
+  alias  = "secondary_region"
+  region = var.secondary_region
 
   default_tags {
     tags = {
@@ -41,7 +41,7 @@ locals {
       azs             = var.azs
     }
     secondary = {
-      provider_alias  = "eu_north_1"
+      provider_alias  = "secondary_region"
       is_primary      = false
       desired_count   = var.secondary_region_desired_count
       vpc_cidr        = var.secondary_region_vpc_cidr != null ? var.secondary_region_vpc_cidr : var.vpc_cidr

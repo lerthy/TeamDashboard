@@ -152,7 +152,7 @@ resource "aws_lambda_function" "rds_restore" {
       DB_NAME                = var.db_name
       DB_USERNAME_SECRET     = var.db_username_secret_name
       DB_PASSWORD_SECRET     = var.db_password_secret_name
-      PRIMARY_REGION         = var.secondary_region != null ? (var.secondary_region == "eu-north-1" ? "us-east-1" : "us-east-1") : "us-east-1"
+      PRIMARY_REGION         = var.primary_region
     }
   }
 

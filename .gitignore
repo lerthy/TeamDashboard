@@ -32,7 +32,8 @@ build/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
-!ops/iac/terraform.tfvars
+# terraform.tfvars should NOT be committed - contains sensitive values
+# Use environment variables (TF_VAR_*) or Parameter Store in CI/CD pipelines
 crash.log
 crash.*.log
 override.tf

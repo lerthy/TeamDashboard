@@ -5,7 +5,8 @@
 *.tfstate.*
 *.tfvars
 !terraform.tfvars.example
-!terraform.tfvars
+# terraform.tfvars should NOT be committed - contains sensitive values
+# Use environment variables (TF_VAR_*) or Parameter Store in CI/CD pipelines
 *.tfplan
 tfplan
 backend-config.hcl

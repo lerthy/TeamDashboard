@@ -5,7 +5,9 @@
 # Then initialize Terraform with: terraform init -backend-config=backend-config.hcl
 # ============================================================================
 
-bucket         = "terraform-state"
+# NOTE: Replace these with your actual values. This file should NOT be committed to version control.
+# Copy this file to backend-config.hcl and update with your actual values.
+bucket         = "your-terraform-state-bucket"
 key            = "iac/terraform.tfstate"
 region         = "us-east-1"
 dynamodb_table = "terraform-state-lock"

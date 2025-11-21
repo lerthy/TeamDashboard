@@ -1,6 +1,6 @@
 # AWS Pricing Calculator - Cost Breakdown and Analysis
 
-**Live Calculator Estimate**: [View Full Estimate](https://calculator.aws/#/estimate?id=cf25ec62c6b65a7fbb2e0b3b3a0feda6078bf1e3)
+**Live Calculator Estimate**: [View Full Estimate](https://calculator.aws/#/estimate?id=4e7947a2fa32c09ceee878bacbea661193eb3c6d)
 
 This document provides a comprehensive cost breakdown and analysis for the TeamProjectDashboard infrastructure, including step-by-step instructions for filling out AWS Cost Calculator forms and detailed cost optimization recommendations.
 

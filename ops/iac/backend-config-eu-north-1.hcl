@@ -3,7 +3,8 @@
 # ============================================================================
 # This file contains the backend configuration for Terraform state storage
 # for the secondary region deployment.
-# DO NOT commit this file to version control.
+# NOTE: This file contains actual resource names and should NOT be committed to version control.
+# Ensure this file is in .gitignore
 # ============================================================================
 
 bucket         = "lerdi-devops-project-state"

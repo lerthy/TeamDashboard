@@ -34,10 +34,6 @@ Grafana Cloud is configured with CloudWatch as a data source to visualize metric
 <!-- TODO: Add screenshot of Infrastructure Overview Dashboard -->
 ![Grafana Infrastructure Dashboard](../images/Grafana-1.png)
 
-**Image Placeholder:**
-<!-- TODO: Add screenshot of Application Performance Dashboard -->
-![Grafana Application Dashboard](../images/Grafana-2.png)
-
 
 **Image Placeholder:**
 <!-- TODO: Add screenshot of Multi-Region Comparison Dashboard -->

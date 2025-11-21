@@ -19,6 +19,12 @@ variable "secondary_region" {
   default     = "eu-north-1"
 }
 
+variable "acm_provider_region" {
+  description = "AWS region for ACM provider (required for CloudFront certificates, typically us-east-1)"
+  type        = string
+  default     = "us-east-1"
+}
+
 variable "enable_multi_region" {
   description = "Enable multi-region warm-standby deployment"
   type        = bool

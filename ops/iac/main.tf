@@ -25,7 +25,7 @@ provider "aws" {
 # AWS Provider for us-east-1 (required for ACM certificates used by CloudFront)
 provider "aws" {
   alias  = "us_east_1"
-  region = "us-east-1"
+  region = var.acm_provider_region
 
   # Add retry configuration for ECS operations to handle eventual consistency
   retry_mode  = "adaptive"
@@ -173,8 +173,9 @@ module "data" {
   ecs_security_group_id = module.compute.ecs_security_group_id
   project_name          = var.project_name
   environment           = var.environment
-  is_primary_region     = var.aws_region == var.primary_region
-  secondary_region      = var.secondary_region
+  is_primary_region      = var.aws_region == var.primary_region
+  primary_region         = var.primary_region
+  secondary_region       = var.secondary_region
 
   # RDS Configuration
   db_engine                  = var.db_engine

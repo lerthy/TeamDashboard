@@ -28,7 +28,8 @@ secondary_region_desired_count = 1 # Minimal capacity for warm-standby (typicall
 # secondary_region_azs = ["eu-north-1a", "eu-north-1b"]
 
 # Secondary Region ALB (REQUIRED for failover routing)
-# These values are from the eu-north-1 region deployment
+# These values are outputs from the eu-north-1 region deployment
+# NOTE: These contain actual resource IDs - ensure this file is in .gitignore
 secondary_region_alb_dns_name = "team-project-dashboard-alb-1114412596.eu-north-1.elb.amazonaws.com"
 secondary_region_alb_zone_id = "Z23TAZ6LKFMNIO"  # ALB hosted zone ID for eu-north-1
 
@@ -68,6 +69,7 @@ tags = {
 }
 
 # Terraform Backend Configuration
+# NOTE: These contain actual resource names - ensure this file is in .gitignore
 terraform_state_bucket     = "lerdi-devops-project-state"
 terraform_state_key        = "iac/terraform.tfstate"
 terraform_state_region     = "us-east-1"
@@ -76,7 +78,7 @@ terraform_state_lock_table = "terraform-state-lock"
 # Compute Configuration
 # ECR Image URI - This will be updated automatically by CI/CD pipeline during build time
 # Format: <account-id>.dkr.ecr.<region>.amazonaws.com/<repository-name>:<tag>
-# Placeholder value - will be replaced by pipeline with actual built image URI
+# NOTE: This contains actual account ID - ensure this file is in .gitignore
 # Note: Web service is deployed to S3/CloudFront, not ECR/ECS
 ecr_image_api = "103441327537.dkr.ecr.us-east-1.amazonaws.com/team-project-dashboard-api:latest"
 
@@ -140,6 +142,7 @@ edge_acm_wait_for_validation = true
 # Enable CloudFront (set to false if certificate is not yet validated)
 edge_enable_cloudfront = true # Set to true after certificate is validated
 # S3 bucket name for frontend static assets
+# NOTE: This contains actual account ID - ensure this file is in .gitignore
 edge_cloudfront_s3_bucket_name = "team-project-dashboard-web-staging-502339147589"
 # Domain aliases for CloudFront (defaults to [edge_domain_name] if empty)
 # edge_cloudfront_aliases = ["lerdi.devops.konitron.com"]
@@ -183,6 +186,7 @@ alb_health_check_path_api = "/health"
 # ============================================================================
 
 # SNS Email Notifications for CloudWatch Alarms
+# NOTE: This contains actual email - ensure this file is in .gitignore
 sns_notification_emails = [
   "lerdi890@gmail.com"
 ]

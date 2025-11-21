@@ -24,6 +24,7 @@ secondary_region_desired_count = 1  # Minimal capacity for warm-standby (typical
 # secondary_region_azs = ["eu-north-1a", "eu-north-1b"]
 
 # Secondary Region ALB (set after secondary region is deployed, for failover routing)
+# These values are outputs from the secondary region deployment
 # secondary_region_alb_dns_name = "secondary-alb-1234567890.eu-north-1.elb.amazonaws.com"
 # secondary_region_alb_zone_id = "Z1234567890ABC"
 
@@ -71,9 +72,10 @@ terraform_state_lock_table = "terraform-state-lock"
 # Compute Configuration
 # ECR Image URI - This will be updated automatically by CI/CD pipeline during build time
 # Format: <account-id>.dkr.ecr.<region>.amazonaws.com/<repository-name>:<tag>
-# Placeholder value - will be replaced by pipeline with actual built image URI
+# You can use data.aws_caller_identity.current.account_id in Terraform to get account ID dynamically
+# Example: "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-api-${var.environment}:latest"
 # Note: Web service is deployed to S3/CloudFront, not ECR/ECS
-ecr_image_api = "123456789012.dkr.ecr.us-east-1.amazonaws.com/team-project-dashboard-api:latest"
+ecr_image_api = "YOUR_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/team-project-dashboard-api:latest"
 
 # ECS Task Configuration
 # API service configuration
@@ -132,6 +134,10 @@ edge_acm_validation_method = "DNS"
 edge_acm_wait_for_validation = true
 
 # CloudFront Configuration
+# Enable CloudFront (set to false if certificate is not yet validated)
+edge_enable_cloudfront = true # Set to true after certificate is validated
+# S3 bucket name for frontend static assets (replace with your actual bucket name)
+edge_cloudfront_s3_bucket_name = "your-project-web-staging-YOUR_ACCOUNT_ID"
 # Domain aliases for CloudFront (defaults to [edge_domain_name] if empty)
 # edge_cloudfront_aliases = ["lerdi.devops.konitron.com"]
 
@@ -160,4 +166,32 @@ redis_num_cache_nodes = 1
 redis_engine_version = "7.0"
 redis_snapshot_retention_limit = 1  # Hourly snapshots for RPO ≤ 1h
 redis_enable_cross_region_snapshot_replication = true  # Enable for cost-optimized warm-standby
+
+# ============================================================================
+# ALB Configuration
+# ============================================================================
+
+alb_name                  = "team-project-dashboard-alb"
+alb_api_target_port       = 5002
+alb_health_check_path_api = "/health"
+
+# ============================================================================
+# Observability Configuration
+# ============================================================================
+
+# SNS Email Notifications for CloudWatch Alarms
+sns_notification_emails = [
+  "your-email@example.com"
+]
+
+# ============================================================================
+# Application Configuration
+# ============================================================================
+
+# JWT Secret for API authentication
+# The JWT secret is stored in AWS Secrets Manager
+# Secret name: team-project-dashboard/jwt/secret
+# IMPORTANT: Update the secret value in AWS Secrets Manager with a strong random secret!
+# Generate a secure secret with: openssl rand -base64 32
+jwt_secret_name = "team-project-dashboard/jwt/secret"
 
