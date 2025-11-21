@@ -2,7 +2,7 @@
 
 This directory contains Terraform configuration for AWS CodePipeline CI/CD pipelines that automate infrastructure provisioning and application deployment.
 
-## Overview
+## Overview//
 
 Three pipelines are defined:
 
