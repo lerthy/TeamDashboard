@@ -90,6 +90,118 @@ resource "aws_codebuild_project" "terraform_plan_staging" {
       name  = "TERRAFORM_STATE_LOCK_TABLE"
       value = var.terraform_backend_dynamodb_table
     }
+    
+    # Terraform variables (TF_VAR_* prefix - Terraform automatically reads these)
+    environment_variable {
+      name  = "TF_VAR_aws_region"
+      value = var.aws_region
+    }
+    environment_variable {
+      name  = "TF_VAR_project_name"
+      value = var.project_name
+    }
+    environment_variable {
+      name  = "TF_VAR_environment"
+      value = "staging"
+    }
+    environment_variable {
+      name  = "TF_VAR_primary_region"
+      value = "us-east-1"
+    }
+    environment_variable {
+      name  = "TF_VAR_secondary_region"
+      value = "eu-north-1"
+    }
+    environment_variable {
+      name  = "TF_VAR_enable_multi_region"
+      value = "true"
+    }
+    environment_variable {
+      name  = "TF_VAR_vpc_cidr"
+      value = "10.0.0.0/16"
+    }
+    # List values as JSON strings (Terraform will parse them)
+    environment_variable {
+      name  = "TF_VAR_public_subnets"
+      value = "[\"10.0.1.0/24\",\"10.0.2.0/24\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_private_subnets"
+      value = "[\"10.0.11.0/24\",\"10.0.12.0/24\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_azs"
+      value = "[\"us-east-1a\",\"us-east-1b\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_api_cpu"
+      value = "512"
+    }
+    environment_variable {
+      name  = "TF_VAR_api_memory"
+      value = "1024"
+    }
+    environment_variable {
+      name  = "TF_VAR_api_desired_count"
+      value = "2"
+    }
+    environment_variable {
+      name  = "TF_VAR_log_retention_days"
+      value = "7"
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_domain_name"
+      value = "lerdi.devops.konitron.com"
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_cloudfront_s3_bucket_name"
+      value = "team-project-dashboard-web-staging-502339147589"
+    }
+    environment_variable {
+      name  = "TF_VAR_sns_notification_emails"
+      value = "[\"lerdi890@gmail.com\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_engine"
+      value = "postgres"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_instance_class"
+      value = "db.t3.micro"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_name"
+      value = "teamprojectdashboard"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_username_secret_name"
+      value = "team-project-dashboard/db/username"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_password_secret_name"
+      value = "team-project-dashboard/db/password"
+    }
+    environment_variable {
+      name  = "TF_VAR_jwt_secret_name"
+      value = "team-project-dashboard/jwt/secret"
+    }
+    environment_variable {
+      name  = "TF_VAR_alb_name"
+      value = "team-project-dashboard-alb"
+    }
+    environment_variable {
+      name  = "TF_VAR_alb_api_target_port"
+      value = "5002"
+    }
+    environment_variable {
+      name  = "TF_VAR_alb_health_check_path_api"
+      value = "/health"
+    }
+    # ECR image - update this value when deploying new images
+    environment_variable {
+      name  = "TF_VAR_ecr_image_api"
+      value = "103441327537.dkr.ecr.us-east-1.amazonaws.com/team-project-dashboard-api:latest"
+    }
   }
 
   source {
@@ -143,6 +255,118 @@ resource "aws_codebuild_project" "terraform_apply_staging" {
     environment_variable {
       name  = "TERRAFORM_STATE_LOCK_TABLE"
       value = var.terraform_backend_dynamodb_table
+    }
+    
+    # Terraform variables (TF_VAR_* prefix - Terraform automatically reads these)
+    environment_variable {
+      name  = "TF_VAR_aws_region"
+      value = var.aws_region
+    }
+    environment_variable {
+      name  = "TF_VAR_project_name"
+      value = var.project_name
+    }
+    environment_variable {
+      name  = "TF_VAR_environment"
+      value = "staging"
+    }
+    environment_variable {
+      name  = "TF_VAR_primary_region"
+      value = "us-east-1"
+    }
+    environment_variable {
+      name  = "TF_VAR_secondary_region"
+      value = "eu-north-1"
+    }
+    environment_variable {
+      name  = "TF_VAR_enable_multi_region"
+      value = "true"
+    }
+    environment_variable {
+      name  = "TF_VAR_vpc_cidr"
+      value = "10.0.0.0/16"
+    }
+    # List values as JSON strings (Terraform will parse them)
+    environment_variable {
+      name  = "TF_VAR_public_subnets"
+      value = "[\"10.0.1.0/24\",\"10.0.2.0/24\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_private_subnets"
+      value = "[\"10.0.11.0/24\",\"10.0.12.0/24\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_azs"
+      value = "[\"us-east-1a\",\"us-east-1b\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_api_cpu"
+      value = "512"
+    }
+    environment_variable {
+      name  = "TF_VAR_api_memory"
+      value = "1024"
+    }
+    environment_variable {
+      name  = "TF_VAR_api_desired_count"
+      value = "2"
+    }
+    environment_variable {
+      name  = "TF_VAR_log_retention_days"
+      value = "7"
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_domain_name"
+      value = "lerdi.devops.konitron.com"
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_cloudfront_s3_bucket_name"
+      value = "team-project-dashboard-web-staging-502339147589"
+    }
+    environment_variable {
+      name  = "TF_VAR_sns_notification_emails"
+      value = "[\"lerdi890@gmail.com\"]"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_engine"
+      value = "postgres"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_instance_class"
+      value = "db.t3.micro"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_name"
+      value = "teamprojectdashboard"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_username_secret_name"
+      value = "team-project-dashboard/db/username"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_password_secret_name"
+      value = "team-project-dashboard/db/password"
+    }
+    environment_variable {
+      name  = "TF_VAR_jwt_secret_name"
+      value = "team-project-dashboard/jwt/secret"
+    }
+    environment_variable {
+      name  = "TF_VAR_alb_name"
+      value = "team-project-dashboard-alb"
+    }
+    environment_variable {
+      name  = "TF_VAR_alb_api_target_port"
+      value = "5002"
+    }
+    environment_variable {
+      name  = "TF_VAR_alb_health_check_path_api"
+      value = "/health"
+    }
+    # ECR image will be set dynamically by the build pipeline
+    environment_variable {
+      name  = "TF_VAR_ecr_image_api"
+      value = ""  # Will be set by pipeline or needs to be updated manually
     }
   }
 

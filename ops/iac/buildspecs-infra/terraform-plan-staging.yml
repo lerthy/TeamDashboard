@@ -5,59 +5,10 @@ phases:
       - wget -q https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
       - unzip -q terraform_${TERRAFORM_VERSION}_linux_amd64.zip && mv terraform /usr/local/bin/
       - |
-        # Retrieve Terraform variables from Parameter Store and set as TF_VAR_* environment variables
         # Terraform automatically reads environment variables prefixed with TF_VAR_
-        echo "Retrieving Terraform variables from Parameter Store..."
-        
-        # Function to get parameter value and export as TF_VAR_*
-        get_param() {
-          local param_name=$1
-          local var_name=$2
-          local value=$(aws ssm get-parameter --name "${param_name}" --with-decryption --query 'Parameter.Value' --output text 2>/dev/null)
-          if [ $? -eq 0 ] && [ -n "$value" ]; then
-            export "TF_VAR_${var_name}=${value}"
-            echo "Set TF_VAR_${var_name} from ${param_name}"
-          else
-            echo "Warning: Could not retrieve ${param_name}, using default or variable must be set elsewhere"
-          fi
-        }
-        
-        # Retrieve all variables from Parameter Store
-        # Format: /team-project-dashboard/staging/<variable_name>
-        PREFIX="/team-project-dashboard/staging"
-        
-        get_param "${PREFIX}/aws_region" "aws_region"
-        get_param "${PREFIX}/project_name" "project_name"
-        get_param "${PREFIX}/environment" "environment"
-        get_param "${PREFIX}/primary_region" "primary_region"
-        get_param "${PREFIX}/secondary_region" "secondary_region"
-        get_param "${PREFIX}/enable_multi_region" "enable_multi_region"
-        get_param "${PREFIX}/vpc_cidr" "vpc_cidr"
-        get_param "${PREFIX}/public_subnets" "public_subnets"
-        get_param "${PREFIX}/private_subnets" "private_subnets"
-        get_param "${PREFIX}/azs" "azs"
-        get_param "${PREFIX}/ecr_image_api" "ecr_image_api"
-        get_param "${PREFIX}/api_cpu" "api_cpu"
-        get_param "${PREFIX}/api_memory" "api_memory"
-        get_param "${PREFIX}/api_desired_count" "api_desired_count"
-        get_param "${PREFIX}/log_retention_days" "log_retention_days"
-        get_param "${PREFIX}/edge_domain_name" "edge_domain_name"
-        get_param "${PREFIX}/edge_cloudfront_s3_bucket_name" "edge_cloudfront_s3_bucket_name"
-        get_param "${PREFIX}/sns_notification_emails" "sns_notification_emails"
-        get_param "${PREFIX}/db_engine" "db_engine"
-        get_param "${PREFIX}/db_instance_class" "db_instance_class"
-        get_param "${PREFIX}/db_name" "db_name"
-        get_param "${PREFIX}/db_username_secret_name" "db_username_secret_name"
-        get_param "${PREFIX}/db_password_secret_name" "db_password_secret_name"
-        get_param "${PREFIX}/jwt_secret_name" "jwt_secret_name"
-        get_param "${PREFIX}/alb_name" "alb_name"
-        get_param "${PREFIX}/alb_api_target_port" "alb_api_target_port"
-        get_param "${PREFIX}/alb_health_check_path_api" "alb_health_check_path_api"
-        
-        # Note: For complex types (lists, maps), store as JSON strings in Parameter Store
-        # Terraform will automatically parse JSON strings for list/map variables
-        
-        echo "Finished retrieving variables from Parameter Store"
+        # All TF_VAR_* environment variables are set in the CodeBuild project configuration
+        echo "Using Terraform variables from environment variables (TF_VAR_*)..."
+        echo "Terraform will automatically use any environment variables prefixed with TF_VAR_"
   build:
     commands:
       - cd ${TERRAFORM_WORKING_DIR}
