@@ -9,6 +9,7 @@
 # Use environment variables (TF_VAR_*) or Parameter Store in CI/CD pipelines
 *.tfplan
 tfplan
+tfplan-*
 backend-config.hcl
 !backend-config.hcl.example
 

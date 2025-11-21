@@ -5,6 +5,13 @@
 *.tfstate.*
 *.tfvars
 !terraform.tfvars.example
+*.tfplan
+tfplan
+tfplan-*
+backend-config.hcl
+!backend-config.hcl.example
+# terraform.tfvars should NOT be committed - contains sensitive values
+# Use environment variables (TF_VAR_*) or Parameter Store in CI/CD pipelines
 
 # Lambda artifacts
 lambda_notifier.zip
