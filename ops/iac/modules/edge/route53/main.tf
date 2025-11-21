@@ -9,7 +9,8 @@
 resource "aws_route53_zone" "main" {
   count = var.create_hosted_zone ? 1 : 0
 
-  name = var.domain_name
+  name          = var.domain_name
+  force_destroy = false  # Prevent deletion if zone contains records
 
   tags = merge(
     var.tags,
@@ -20,6 +21,11 @@ resource "aws_route53_zone" "main" {
       Environment = var.environment
     }
   )
+
+  # Prevent accidental deletion of hosted zone - keep it safe
+  lifecycle {
+    prevent_destroy = true  # Never destroy the hosted zone to avoid DNS disruption
+  }
 }
 
 # Data source for existing hosted zone lookup

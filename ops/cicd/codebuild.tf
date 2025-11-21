@@ -154,6 +154,14 @@ resource "aws_codebuild_project" "terraform_plan_staging" {
       value = "lerdi.devops.konitron.com"
     }
     environment_variable {
+      name  = "TF_VAR_edge_route53_create_hosted_zone"
+      value = "false"  # Use existing hosted zone
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_route53_zone_name"
+      value = "lerdi.devops.konitron.com"  # Lookup existing zone by name
+    }
+    environment_variable {
       name  = "TF_VAR_edge_cloudfront_s3_bucket_name"
       value = var.s3_bucket_frontend_staging
     }
@@ -350,6 +358,14 @@ resource "aws_codebuild_project" "terraform_apply_staging" {
     environment_variable {
       name  = "TF_VAR_edge_domain_name"
       value = "lerdi.devops.konitron.com"
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_route53_create_hosted_zone"
+      value = "false"  # Use existing hosted zone
+    }
+    environment_variable {
+      name  = "TF_VAR_edge_route53_zone_name"
+      value = "lerdi.devops.konitron.com"  # Lookup existing zone by name
     }
     environment_variable {
       name  = "TF_VAR_edge_cloudfront_s3_bucket_name"
