@@ -18,6 +18,53 @@ This document provides a high-level and deep-dive view of the system's cloud arc
 
 ---
 
+
+##Why I Chose ECS Fargate for the Task Manager Application
+The Task Manager application requires consistent API performance, persistent connections, and predictable backend behavior. When comparing ECS Fargate to a Serverless Lambda-based architecture, ECS provides several technical advantages for this type of workload.
+
+1. Consistent and Predictable API Latency
+
+ECS Fargate: Containers run continuously with no cold starts, providing stable response times.
+
+Lambda: Functions may suffer from cold starts, causing increased latency during periods of low traffic.
+For an app where users frequently read/update tasks, predictable low-latency responses are important.
+
+2. Persistent Database Connections
+
+ECS Fargate: Containers can maintain long-lived, pooled connections to RDS without interruption.
+
+Lambda: Each invocation can open new database connections, creating spikes and requiring RDS Proxy to manage them.
+The Task Manager relies heavily on read/write operations, making persistent connections more efficient.
+
+3. Complex Application Logic
+
+ECS Fargate: Supports complex backend structures (routers, middleware, authentication, caching layers) within a single containerized service.
+
+Lambda: Works best with small, independent functions; complex backends become harder to manage and deploy.
+The application’s API benefits from being deployed as a cohesive containerized service.
+
+4. Continuous Runtime for Caching and Stateful Integrations
+
+ECS Fargate: Allows the API to keep ongoing connections to Redis (ElastiCache) for faster caching operations.
+
+Lambda: Redis connections must be re-established frequently due to the stateless nature of functions.
+Constant caching is important for reducing database load and speeding up task retrieval.
+
+5. Predictable Compute Requirements
+
+ECS Fargate: CPU/memory resources are reserved and dedicated for the service.
+
+Lambda: Compute power is assigned per invocation and may vary depending on memory configuration.
+The Task Manager API benefits from fixed compute capacity for consistent throughput.
+
+6. Clear Networking and Load Balancing Structure
+
+ECS Fargate: Uses an Application Load Balancer with container-level health checks, stable routing, and standardized networking.
+
+Lambda: API Gateway works well, but becomes more complex when dealing with authenticated sessions, WebSockets, or multi-endpoint APIs.
+ECS provides a straightforward service-to-load-balancer architecture.
+
+
 ## Logical Architecture
 
 
@@ -46,8 +93,9 @@ This document provides a high-level and deep-dive view of the system's cloud arc
 - **X-Ray Daemon** → Collects application traces
 - **X-Ray** → Analyzes and visualizes distributed traces
 - **Observability Block** → Aggregates logs from S3 Frontend and metrics/logs from ECS Fargate
-- **Athena** → Queries logs stored in S3 for analytics
 - **CloudWatch Dashboard** → Visualizes metrics and logs, generates alarms
+- **Grafana** → Advanced metrics visualization and dashboards
+- **Uptime Kuma** → Uptime monitoring and status page for service availability
 - **SNS** → Sends alarms and notifications
 - **External Notifications** → Slack and Email receive alerts from SNS
 
@@ -98,8 +146,9 @@ flowchart TB
   ecs1 -. traces .-> xray1[X-Ray Daemon]
   xray1 --> xray[X-Ray]
   s3fe1 -. logs .-> obs1
-  obs1 --> athena[Athena]
   obs1 --> cwdash[CloudWatch Dashboard]
+  obs1 --> grafana[Grafana]
+  obs1 --> uptime[Uptime Kuma]
   cwdash --> sns[SNS]
   sns --> slack[Slack]
   sns --> email[Email]
@@ -152,8 +201,9 @@ flowchart TB
 **Observability:**
 - **X-Ray** - Receives traces from X-Ray Daemon
 - **Observability Block** - Aggregates logs from S3 Frontend and logs/metrics from ECS Fargate
-- **athena_db** - Queries logs from Observability
 - **cloudwatch_dashboard** - Visualizes metrics, receives alarms from SNS
+- **Grafana** - Advanced metrics visualization and dashboards
+- **Uptime Kuma** - Uptime monitoring and status page for service availability
 - **SNS** - Sends alarms to CloudWatch Dashboard, Slack, and Email
 
 #### Standby Region: `eu-north-1` (Red Dashed Box)
@@ -189,8 +239,9 @@ flowchart TB
 **Observability:**
 - **X-Ray** - Receives traces from X-Ray Daemon
 - **Observability Block** - Aggregates logs from S3 Frontend Standby and logs/metrics from ECS Fargate
-- **athena_db2** - Queries logs from Observability
 - **cloudwatch_dashboard2** - Visualizes metrics, receives alarms from SNS
+- **Grafana** - Advanced metrics visualization and dashboards
+- **Uptime Kuma** - Uptime monitoring and status page for service availability
 - **SNS** - Sends alarms to CloudWatch Dashboard, Slack, and Email
 
 #### External Integrations
@@ -228,11 +279,39 @@ flowchart TB
 - ECR: Private container registry storing versioned application images used by ECS.
 - CodeBuild/CI: Builds Docker images from the repository, pushes to ECR, and triggers ECS service deployments.
 
+#### ECS Fargate vs Serverless (Lambda) Decision
+
+**Why ECS Fargate was chosen:**
+
+This workload is a traditional REST API backend (Node.js/Express) that requires:
+- **Long-running connections**: The API maintains persistent database connections (PostgreSQL via Prisma) and Redis connections that benefit from connection pooling. Lambda's cold starts and connection limits would degrade performance.
+- **Stateful session handling**: While the application is stateless, it benefits from warm containers that maintain connection pools and cached configurations.
+- **Predictable traffic patterns**: The application serves consistent request volumes rather than sporadic bursts, making container-based scaling more cost-effective than pay-per-invocation.
+- **Container portability**: Docker-based deployment allows for consistent local development, testing, and production environments.
+- **Multi-region deployment**: ECS Fargate provides better control over regional failover and cross-region replication strategies compared to Lambda's regional limitations.
+
+**Trade-off Comparison:**
+
+| Aspect | ECS Fargate | AWS Lambda (Serverless) |
+|--------|-------------|------------------------|
+| **Scalability** | Excellent - Auto-scales containers based on CPU/memory metrics. Can handle sustained high traffic. | Excellent - Scales automatically to thousands of concurrent invocations. Better for unpredictable spikes. |
+| **Cost** | Pay for running containers (CPU/memory allocation). More cost-effective for steady-state workloads. | Pay per invocation + execution time. More cost-effective for low/irregular traffic. Can be expensive at scale. |
+| **Security** | Strong - Containers run in private subnets with VPC isolation. Full control over network security groups. | Strong - Runs in managed VPC with security groups. Less control over underlying infrastructure. |
+| **Complexity** | Moderate - Requires container orchestration, task definitions, service configuration. More infrastructure to manage. | Lower - Function code only, no container management. Simpler deployment but requires event-driven architecture. |
+| **Cold Start Performance** | Minimal - Containers stay warm during active periods. Fast response times. | Variable - Cold starts can add 1-3 seconds latency. Provisioned concurrency can mitigate but adds cost. |
+| **Connection Management** | Excellent - Long-lived connections, connection pooling, persistent database connections. | Challenging - Stateless by design. Requires connection pooling libraries and may hit connection limits. |
+| **Execution Time Limits** | None - Containers run until stopped. Suitable for long-running processes. | 15 minutes max - Not suitable for long-running operations or streaming workloads. |
+| **Multi-region Deployment** | Excellent - Full control over regional deployment, failover strategies, and cross-region replication. | Good - Can deploy to multiple regions but requires separate function configurations per region. |
+| **Development Experience** | Good - Standard Docker workflow, easy local testing with docker-compose. | Good - Simple function code, but requires AWS-specific tooling and testing frameworks. |
+| **Workload Type Fit** | **Best for**: REST APIs, web services, microservices with persistent connections, predictable traffic. | **Best for**: Event-driven functions, API Gateway integrations, scheduled tasks, sporadic workloads. |
+
+**Conclusion:** ECS Fargate is the optimal choice for this REST API workload due to its superior handling of persistent database connections, predictable cost structure for steady-state traffic, and better alignment with traditional web application architecture patterns.
+
 ### Data Stores
 - Amazon RDS (PostgreSQL): Managed relational database with Multi‑AZ in the primary region (`us-east-1`) and read-replica/standby in the secondary region (`eu-north-1`). Located in DB Subnet-Private with Security Group `sg5` (primary) and `sg6` (standby).
 - Amazon ElastiCache (Redis): In‑memory cache for sessions and hot data. Primary instance in `us-east-1` DB Subnet-Private with replica in `eu-north-1` DB Subnet-Private for DR scenarios.
 - AWS Secrets Manager: Securely stores database credentials, JWT secrets, and service tokens. ECS Fargate tasks retrieve credentials at runtime to connect to RDS and ElastiCache.
-- AWS DMS (Database Migration Service): Located in primary region's DB Subnet-Private. Handles cross-region database replication and synchronization between RDS primary and replica.
+
 
 ### Storage and Static Content
 - Amazon S3 (Frontend): Hosts the SPA static assets served via CloudFront.
@@ -243,7 +322,8 @@ flowchart TB
 - **Amazon CloudWatch Dashboard**: Visualizes metrics and logs (`cloudwatch_dashboard` in primary, `cloudwatch_dashboard2` in standby). Receives alarms from SNS and displays them.
 - **AWS X-Ray**: Distributed tracing service that receives traces from X-Ray Daemon running in Private A Subnet alongside ECS Fargate tasks.
 - **X-Ray Daemon**: Runs in Private A Subnet, collects application traces from ECS Fargate and forwards them to X-Ray service.
-- **Amazon Athena**: Interactive SQL query service (`athena_db` in primary, `athena_db2` in standby) that queries logs aggregated by the Observability block.
+- **Grafana**: Advanced open-source metrics visualization and dashboarding platform. Provides rich visualization capabilities for metrics collected from CloudWatch and other sources, enabling custom dashboards and advanced analytics.
+- **Uptime Kuma**: Self-hosted uptime monitoring and status page service. Monitors service availability, response times, and provides public status pages for service health visibility.
 - **Amazon SNS**: Notification channel that receives alarms from CloudWatch Dashboard and distributes them to CloudWatch Dashboard (for visualization), Slack, and Email.
 - **External Integrations**: Slack and Email receive notifications/alarms from SNS in both regions.
 
@@ -277,19 +357,18 @@ flowchart TB
 2. **ECS Fargate** sends logs and metrics to **Observability** block
 3. **CloudFront** sends access logs to S3 bucket (primary) or queries logs to S3 standby bucket
 4. **Observability** block aggregates all logs and metrics
-5. **Athena** (`athena_db` in primary, `athena_db2` in standby) queries logs from Observability
-6. **CloudWatch Dashboard** (`cloudwatch_dashboard` in primary, `cloudwatch_dashboard2` in standby) visualizes metrics and logs
-7. **CloudWatch Dashboard** generates alarms and sends them to **SNS**
-8. **SNS** distributes alarms to:
+5. **CloudWatch Dashboard** (`cloudwatch_dashboard` in primary, `cloudwatch_dashboard2` in standby) visualizes metrics and logs
+6. **Grafana** queries metrics from CloudWatch and Observability block for advanced visualization and custom dashboards
+7. **Uptime Kuma** monitors service endpoints and tracks availability metrics
+8. **CloudWatch Dashboard** generates alarms and sends them to **SNS**
+9. **SNS** distributes alarms to:
    - **CloudWatch Dashboard** (for visualization)
-   - **Slack** (external notification)
    - **Email** (external notification)
 
 ### 4) Data Replication Flow (Cross-Region)
-1. **DMS (Database Migration Service)** in primary region (`us-east-1`) handles replication
-2. **RDS Primary** in `us-east-1` replicates to **RDS Replica** in `eu-north-1`
-3. **ElastiCache (Redis) Primary** in `us-east-1` replicates to **ElastiCache Replica** in `eu-north-1`
-4. This ensures data consistency and enables quick failover to the standby region
+1. **RDS Primary** in `us-east-1` replicates to **RDS Replica** in `eu-north-1`
+2. **ElastiCache (Redis) Primary** in `us-east-1` replicates to **ElastiCache Replica** in `eu-north-1`
+3. This ensures data consistency and enables quick failover to the standby region
 
 ---
 
