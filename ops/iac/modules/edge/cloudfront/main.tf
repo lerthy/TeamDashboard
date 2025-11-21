@@ -135,31 +135,28 @@ resource "aws_cloudfront_distribution" "main" {
   # WAF WebACL association
   web_acl_id = var.waf_web_acl_arn
 
-  # S3 Origin for frontend (if S3 bucket is provided)
+  # ALB Origin for API - Always present since alb_domain_name is required
+  origin {
+    domain_name = var.alb_domain_name
+    origin_id   = "${var.project_name}-alb-origin"
+
+    custom_origin_config {
+      http_port                = 80
+      https_port               = 443
+      origin_protocol_policy   = "http-only" # Use HTTP since ALB doesn't have HTTPS listener
+      origin_ssl_protocols     = ["TLSv1.2"]
+      origin_read_timeout      = 60
+      origin_keepalive_timeout = 5
+    }
+  }
+
+  # S3 Origin for frontend (if S3 bucket is provided) - Must come after ALB origin to avoid provider bug
   dynamic "origin" {
     for_each = var.s3_bucket_name != null && var.s3_bucket_name != "" ? [1] : []
     content {
       domain_name              = local.frontend_bucket_regional_domain_name
       origin_id                = "${var.project_name}-s3-origin"
       origin_access_control_id = aws_cloudfront_origin_access_control.s3[0].id
-    }
-  }
-
-  # ALB Origin for API - Using dynamic block to avoid provider bug with mixed static/dynamic origins
-  dynamic "origin" {
-    for_each = var.alb_domain_name != null && var.alb_domain_name != "" ? [1] : []
-    content {
-      domain_name = var.alb_domain_name
-      origin_id   = "${var.project_name}-alb-origin"
-
-      custom_origin_config {
-        http_port                = 80
-        https_port               = 443
-        origin_protocol_policy   = "http-only" # Use HTTP since ALB doesn't have HTTPS listener
-        origin_ssl_protocols     = ["TLSv1.2"]
-        origin_read_timeout      = 60
-        origin_keepalive_timeout = 5
-      }
     }
   }
 
