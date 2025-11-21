@@ -223,6 +223,10 @@ resource "aws_codebuild_project" "terraform_plan_staging" {
       value = "20"
     }
     environment_variable {
+      name  = "TF_VAR_db_backup_retention_period"
+      value = "1"  # Free tier limit (max 1 day)
+    }
+    environment_variable {
       name  = "TF_VAR_redis_node_type"
       value = "cache.t3.micro"
     }
@@ -415,6 +419,10 @@ resource "aws_codebuild_project" "terraform_apply_staging" {
     environment_variable {
       name  = "TF_VAR_db_allocated_storage"
       value = "20"
+    }
+    environment_variable {
+      name  = "TF_VAR_db_backup_retention_period"
+      value = "1"  # Free tier limit (max 1 day)
     }
     environment_variable {
       name  = "TF_VAR_redis_node_type"
