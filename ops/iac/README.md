@@ -2,7 +2,7 @@
 
 This directory contains Terraform configurations for provisioning the AWS infrastructure for the Team Project Dashboard application.
 
-## Architecture/
+## Architecture
 
 The infrastructure follows a multi-region, active-passive architecture:
 - **Primary Region**: `us-east-1`
