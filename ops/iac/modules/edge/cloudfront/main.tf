@@ -145,18 +145,21 @@ resource "aws_cloudfront_distribution" "main" {
     }
   }
 
-  # ALB Origin for API
-  origin {
-    domain_name = var.alb_domain_name
-    origin_id   = "${var.project_name}-alb-origin"
+  # ALB Origin for API - Using dynamic block to avoid provider bug with mixed static/dynamic origins
+  dynamic "origin" {
+    for_each = var.alb_domain_name != null && var.alb_domain_name != "" ? [1] : []
+    content {
+      domain_name = var.alb_domain_name
+      origin_id   = "${var.project_name}-alb-origin"
 
-    custom_origin_config {
-      http_port                = 80
-      https_port               = 443
-      origin_protocol_policy   = "http-only" # Use HTTP since ALB doesn't have HTTPS listener
-      origin_ssl_protocols     = ["TLSv1.2"]
-      origin_read_timeout      = 60
-      origin_keepalive_timeout = 5
+      custom_origin_config {
+        http_port                = 80
+        https_port               = 443
+        origin_protocol_policy   = "http-only" # Use HTTP since ALB doesn't have HTTPS listener
+        origin_ssl_protocols     = ["TLSv1.2"]
+        origin_read_timeout      = 60
+        origin_keepalive_timeout = 5
+      }
     }
   }
 
