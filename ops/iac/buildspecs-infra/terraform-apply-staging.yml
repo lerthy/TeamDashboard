@@ -57,7 +57,13 @@ phases:
           ls -la
           exit 1
         fi
-      - terraform apply tfplan-staging
+      - |
+        # Apply terraform plan
+        # Note: If you see "Provider produced inconsistent final plan" for CloudFront,
+        # this is a known AWS provider bug. The lifecycle block with create_before_destroy
+        # should help, but if it persists, you may need to manually replace the resource:
+        # terraform apply -replace="module.edge.module.cloudfront[0].aws_cloudfront_distribution.main"
+        terraform apply tfplan-staging
 artifacts:
   files:
     - '**/*'

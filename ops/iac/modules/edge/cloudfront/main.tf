@@ -266,5 +266,16 @@ resource "aws_cloudfront_distribution" "main" {
       Environment = var.environment
     }
   )
+
+  # Lifecycle block to work around AWS provider bug with origin reconciliation
+  # This is a known bug in the AWS provider when mixing static and dynamic origins.
+  # Using ignore_changes prevents Terraform from trying to reconcile origins that
+  # are already correctly configured, avoiding "Provider produced inconsistent final plan" errors.
+  lifecycle {
+    create_before_destroy = true
+    ignore_changes = [
+      origin  # Ignore origin changes to work around provider bug - origins are managed separately
+    ]
+  }
 }
 
