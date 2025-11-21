@@ -51,7 +51,7 @@ resource "aws_route53_health_check" "secondary_alb" {
 
 # Primary failover record (PRIMARY type) - points to primary region CloudFront (serves frontend + API)
 resource "aws_route53_record" "primary_failover" {
-  count          = var.enable_failover_routing && local.hosted_zone_id != null && (var.primary_cloudfront_domain_name != "" || var.primary_alb_dns_name != "") ? 1 : 0
+  count          = var.enable_failover_routing && (var.create_hosted_zone || var.zone_id != null || var.zone_name != null) && (var.primary_cloudfront_domain_name != "" || var.primary_alb_dns_name != "") ? 1 : 0
   zone_id        = local.hosted_zone_id
   name           = var.domain_name
   type           = "A"
@@ -82,7 +82,7 @@ resource "aws_route53_record" "primary_failover" {
 
 # Secondary failover record (SECONDARY type) - points to secondary region CloudFront/ALB
 resource "aws_route53_record" "secondary_failover" {
-  count          = var.enable_failover_routing && local.hosted_zone_id != null && var.secondary_alb_dns_name != "" ? 1 : 0
+  count          = var.enable_failover_routing && (var.create_hosted_zone || var.zone_id != null || var.zone_name != null) && var.secondary_alb_dns_name != "" ? 1 : 0
   zone_id        = local.hosted_zone_id
   name           = var.domain_name
   type           = "A"
@@ -103,7 +103,7 @@ resource "aws_route53_record" "secondary_failover" {
 
 # AAAA records for IPv6 support
 resource "aws_route53_record" "primary_failover_aaaa" {
-  count          = var.enable_failover_routing && local.hosted_zone_id != null && (var.primary_cloudfront_domain_name != "" || var.primary_alb_dns_name != "") ? 1 : 0
+  count          = var.enable_failover_routing && (var.create_hosted_zone || var.zone_id != null || var.zone_name != null) && (var.primary_cloudfront_domain_name != "" || var.primary_alb_dns_name != "") ? 1 : 0
   zone_id        = local.hosted_zone_id
   name           = var.domain_name
   type           = "AAAA"
@@ -133,7 +133,7 @@ resource "aws_route53_record" "primary_failover_aaaa" {
 }
 
 resource "aws_route53_record" "secondary_failover_aaaa" {
-  count          = var.enable_failover_routing && local.hosted_zone_id != null && var.secondary_alb_dns_name != "" ? 1 : 0
+  count          = var.enable_failover_routing && (var.create_hosted_zone || var.zone_id != null || var.zone_name != null) && var.secondary_alb_dns_name != "" ? 1 : 0
   zone_id        = local.hosted_zone_id
   name           = var.domain_name
   type           = "AAAA"
