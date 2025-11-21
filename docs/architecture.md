@@ -4,7 +4,7 @@ This document provides a high-level and deep-dive view of the system's cloud arc
 
 ### Complete Architecture Diagram
 
-![AWS Architecture Diagram](./images/Architecture_Diagram.png)
+![AWS Architecture Diagram](../images/Architecture_Diagram.png)
 
 *The above diagram shows the complete multi-region AWS architecture with all components, networking topology, and data flows.*
 
