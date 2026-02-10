@@ -1,8 +1,6 @@
 # Team Project Dashboard - Final DevOps Apprentice Project
 
-Hello! I'm **Lerdi**, and I'm excited to present to you my final project for the DevOps Apprentice program.
 
-This project represents months of dedicated work, learning, and applying DevOps best practices. I've poured my heart and effort into building a comprehensive, production-ready infrastructure that demonstrates real-world DevOps skills and principles.
 
 ## 🎥 Project Demo Video
 
@@ -15,9 +13,6 @@ The video showcases the complete system, including:
 - Multi-region architecture
 - And much more!
 
-## 🙏 Acknowledgments
-
-I am deeply grateful for this opportunity to learn and grow as a DevOps professional. This project has been an incredible learning journey, and I'm thankful for the mentorship, resources, and support that made it possible.
 
 ## 📚 Project Overview
 
